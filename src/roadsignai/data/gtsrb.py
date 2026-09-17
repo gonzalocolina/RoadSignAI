@@ -112,3 +112,7 @@ def convert_gtsrb(
 
     print(f"[gtsrb] train={train_count} val={val_count} test={test_count} -> {out_dir}")
     return out_dir
+
+
+if __name__ == "__main__":
+    convert_gtsrb()

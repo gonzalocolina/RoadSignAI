@@ -126,3 +126,8 @@ def convert_gtsdb(
     )
     print(f"[gtsdb] converted {kept} images -> {out_dir} ({'generic' if generic else 'DGT'})")
     return out_dir
+
+
+if __name__ == "__main__":
+    convert_gtsdb(generic=False)
+    convert_gtsdb(generic=True)
