@@ -44,7 +44,7 @@ DORIE ya mostró que 640 pierde señales lejanas; 960 es el compromiso medible a
 
 **Decisión:** PyTorch FP16 + exportación ONNX en la GTX 1650 Laptop. Sin TensorRT-Jetson, sin Hailo, sin INT8 fingido.
 
-Se publican FPS, latencia y VRAM **medidos en esta GPU**, no en placas que no tenemos.
+Ultralytics desactiva AMP en esta 1650 (Turing, 4 GB) porque sus checks de AMP fallan. El **entrenamiento** v1 corre en FP32; la inferencia sí se prueba en FP16. Se publican FPS, latencia y VRAM **medidos en esta GPU**, no en placas que no tenemos.
 
 ## Splits
 
