@@ -24,7 +24,9 @@ Dataset español incompleto
 
 Tras entrenar, el overlay muestra por ejemplo `R-301 50 — Velocidad máxima` con la caja, la confianza y el FPS real de esta GPU.
 
-Métricas y comparación: [`outputs/metrics/`](outputs/metrics/) (se generan al evaluar). Decisiones: [`docs/decisions.md`](docs/decisions.md).
+Métricas y comparación: [`docs/results.md`](docs/results.md) y [`outputs/metrics/`](outputs/metrics/). Decisiones: [`docs/decisions.md`](docs/decisions.md).
+
+**Baseline medido (YOLO11n, 640, test GTSDB, GTX 1650):** mAP50 **0.417** · mAP50-95 **0.337** · **117 FPS** PyTorch FP32. FP16 no acelera en esta Turing. Las cajas grandes (AP 0.72) van mucho mejor que las pequeñas (AP 0.33).
 
 ## Taxonomía (36 clases)
 

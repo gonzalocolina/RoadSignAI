@@ -1,0 +1,12 @@
+{
+  "weights": "weights/yolo11n_mc_640.onnx",
+  "backend": "onnx",
+  "fp16": false,
+  "imgsz": 640,
+  "device": "GTX 1650 Laptop",
+  "n_iters": 50,
+  "latency_ms": 45.67,
+  "fps": 21.9,
+  "vram_mb": 0.0,
+  "model_size_mb": 10.14
+}

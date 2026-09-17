@@ -34,6 +34,12 @@ def train_detect(exp_path: Path) -> Path:
     data_cfg["path"] = str(ds_root)
     resolved = data_path.with_name(data_path.stem + ".resolved.yaml")
     dump_yaml(resolved, data_cfg)
+    try:
+        from ultralytics import settings as yolo_settings
+
+        yolo_settings.update({"datasets_dir": str(REPO_ROOT)})
+    except Exception:
+        pass
 
     model_name = _resolve_model(cfg)
     try:

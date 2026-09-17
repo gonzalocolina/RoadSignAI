@@ -1,4 +1,4 @@
-path: ../../data/processed/gtsdb_dgt
+path: data/processed/gtsdb_dgt
 train: images/train
 val: images/val
 test: images/test

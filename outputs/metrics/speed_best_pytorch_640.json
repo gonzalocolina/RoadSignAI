@@ -1,0 +1,12 @@
+{
+  "weights": "runs/detect/yolo11n_mc_640/weights/best.pt",
+  "backend": "pytorch",
+  "fp16": false,
+  "imgsz": 640,
+  "device": "GTX 1650 Laptop",
+  "n_iters": 50,
+  "latency_ms": 8.51,
+  "fps": 117.52,
+  "vram_mb": 56.0,
+  "model_size_mb": 5.22
+}

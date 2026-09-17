@@ -1,0 +1,7 @@
+{
+  "source": "runs/detect/yolo11n_mc_640/weights/best.pt",
+  "onnx": "weights/best.onnx",
+  "imgsz": 640,
+  "half": false,
+  "size_mb": 10.14
+}

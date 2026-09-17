@@ -21,7 +21,7 @@ def infer_video(
     tracker: str = "bytetrack.yaml",
     classifier_weights: Path | None = None,
     max_frames: int | None = None,
-    fp16: bool = True,
+    fp16: bool = False,
 ) -> Path:
     from ultralytics import YOLO
     import torch
@@ -52,16 +52,17 @@ def infer_video(
         if not ok:
             break
         t0 = time.perf_counter()
-        results = model.track(
-            frame,
-            imgsz=imgsz,
-            conf=conf,
-            device=device,
-            persist=True,
-            tracker=tracker,
-            verbose=False,
-            half=fp16 and device != "cpu",
-        )
+        track_kwargs = {
+            "imgsz": imgsz,
+            "conf": conf,
+            "device": device,
+            "persist": True,
+            "tracker": tracker,
+            "verbose": False,
+        }
+        if fp16 and device != "cpu":
+            track_kwargs["half"] = True
+        results = model.track(frame, **track_kwargs)
         dets: list[OverlayDet] = []
         r0 = results[0]
         if r0.boxes is not None and len(r0.boxes):

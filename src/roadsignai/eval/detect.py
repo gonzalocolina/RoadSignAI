@@ -30,7 +30,7 @@ def eval_detect(weights: Path, data_yaml: Path | None = None, split: str = "test
         "n_classes": taxonomy.n_classes,
         "per_class_ap50": _per_class(results, taxonomy),
     }
-    name = Path(weights).parent.parent.name
+    name = Path(weights).stem
     dump_json(REPO_ROOT / "outputs" / "metrics" / f"{name}_{split}.json", metrics)
     return metrics
 
@@ -62,10 +62,19 @@ def _per_class(results, taxonomy) -> dict[str, float]:
     if box is None or getattr(box, "ap50", None) is None:
         return {}
     ap50 = box.ap50
+    indices = getattr(box, "ap_class_index", None)
     out = {}
-    for idx, cls in enumerate(taxonomy.classes):
+    if indices is None:
+        for idx, cls in enumerate(taxonomy.classes):
+            try:
+                out[cls.key] = float(ap50[idx])
+            except Exception:
+                continue
+        return out
+    for pos, class_id in enumerate(indices):
         try:
-            out[cls.key] = float(ap50[idx])
+            key = taxonomy.by_id(int(class_id)).key
+            out[key] = float(ap50[pos])
         except Exception:
             continue
     return out

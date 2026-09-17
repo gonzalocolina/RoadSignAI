@@ -44,8 +44,8 @@ def measure_detector(
 
     def run(frame: np.ndarray) -> None:
         kwargs = {"imgsz": imgsz, "device": device, "verbose": False}
-        if backend == "pytorch":
-            kwargs["half"] = fp16 and device != "cpu"
+        if backend == "pytorch" and fp16 and device != "cpu":
+            kwargs["half"] = True
         model.predict(frame, **kwargs)
 
     for frame in frames[:n_warmup]:
