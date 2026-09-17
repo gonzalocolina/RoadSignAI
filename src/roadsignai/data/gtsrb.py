@@ -44,7 +44,9 @@ def _iter_test_rows(gtsrb_root: Path):
     test_images = gtsrb_root / "Final_Test" / "Images"
     gt_csv = gtsrb_root / "GT-final_test.csv"
     if not gt_csv.exists():
-        alt = list(gtsrb_root.rglob("GT-final_test.csv"))
+        alt = list(gtsrb_root.rglob("GT-final_test.csv")) + list(
+            (gtsrb_root.parent).glob("GT-final_test.csv")
+        )
         if alt:
             gt_csv = alt[0]
     if not test_images.exists():
