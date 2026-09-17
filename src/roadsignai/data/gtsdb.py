@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from collections import defaultdict
 from pathlib import Path
 
@@ -113,10 +114,11 @@ def convert_gtsdb(
 
     names = {0: "traffic_sign"} if generic else taxonomy.ultralytics_names()
     yaml_path = REPO_ROOT / "configs" / "data" / f"{dataset_name}.yaml"
+    rel_path = Path(os.path.relpath(out_dir.resolve(), yaml_path.parent))
     dump_yaml(
         yaml_path,
         {
-            "path": str(out_dir.resolve()),
+            "path": str(rel_path).replace("\\", "/"),
             "train": "images/train",
             "val": "images/val",
             "test": "images/test",

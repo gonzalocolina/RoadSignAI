@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from roadsignai import REPO_ROOT
-from roadsignai.io import dump_json, load_yaml
+from roadsignai.io import dump_json, dump_yaml, load_yaml
 
 
 def _resolve_model(cfg: dict[str, Any]) -> str:
@@ -27,6 +27,13 @@ def train_detect(exp_path: Path) -> Path:
         raise FileNotFoundError(
             f"Dataset yaml missing: {data_path}. Run `roadsignai prepare` first."
         )
+    data_cfg = load_yaml(data_path)
+    ds_root = Path(str(data_cfg["path"]))
+    if not ds_root.is_absolute():
+        ds_root = (data_path.parent / ds_root).resolve()
+    data_cfg["path"] = str(ds_root)
+    resolved = data_path.with_name(data_path.stem + ".resolved.yaml")
+    dump_yaml(resolved, data_cfg)
 
     model_name = _resolve_model(cfg)
     try:
@@ -40,7 +47,7 @@ def train_detect(exp_path: Path) -> Path:
         model_name = fallback
 
     kwargs = {
-        "data": str(data_path),
+        "data": str(resolved),
         "imgsz": int(cfg["imgsz"]),
         "epochs": int(cfg["epochs"]),
         "batch": int(cfg["batch"]),

@@ -28,7 +28,7 @@ wandb/
 mlruns/
 .DS_Store
 *.log
-logs/
+*.resolved.yaml
 yolo11n.pt
 yolo11s.pt
 yolo26n.pt
