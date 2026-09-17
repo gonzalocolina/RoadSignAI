@@ -1,0 +1,6 @@
+{
+  "experiment": "yolo26n_mc_640",
+  "model": "yolo26n.pt",
+  "save_dir": "runs/detect/yolo26n_mc_640",
+  "best": "runs/detect/yolo26n_mc_640/weights/best.pt"
+}

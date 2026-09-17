@@ -28,6 +28,19 @@ AP COCO por tamaño (test, mAP50-95): small 0.493 · medium 0.606 · large 0.787
 
 Gana +0.21 mAP50 respecto a nano. Las clases frecuentes suben (R-1 0.968, R-2 0.962, R-3 0.949, R-401 0.939). Las raras siguen flojas (P-17 0.067, P-22b 0.030, R-506 0.071): más capacidad no inventa ejemplos.
 
+## Detector multiclass YOLO26n @ 640
+
+Ultralytics 8.4 sirvió `yolo26n.pt` (no hizo falta el fallback a YOLO11n). 2.5 M parámetros, 6.0 GFLOPs, 5.2 MB. Early stopping, mejor epoch 64/80.
+
+| split | Precision | Recall | mAP50 | mAP50-95 |
+|---|---:|---:|---:|---:|
+| val (100 img, 69 boxes) | — | — | 0.591 | 0.453 |
+| **test oficial (300 img, 349 boxes)** | **0.385** | **0.507** | **0.406** | **0.314** |
+
+AP COCO por tamaño (test, mAP50-95): small 0.274 · medium 0.395 · large 0.764.
+
+En este split YOLO26n **no** supera a YOLO11n (0.417 / 0.337). Es más ligero (6.0 vs 6.4 GFLOPs) y casi igual de rápido; el salto de precisión sigue siendo YOLO11s.
+
 ## Inferencia medida (640, batch 1, GTX 1650)
 
 | modelo | backend | FPS | latencia | VRAM | tamaño |
@@ -37,6 +50,8 @@ Gana +0.21 mAP50 respecto a nano. Las clases frecuentes suben (R-1 0.968, R-2 0.
 | YOLO11n | ONNX (CPU fallback) | 21.9 | 45.7 ms | — | 10.1 MB |
 | YOLO11s | PyTorch FP32 | **72.6** | 13.8 ms | 94 MB | 18.3 MB |
 | YOLO11s | PyTorch FP16 | 22.6 | 44.3 ms | 64 MB | 18.3 MB |
+| YOLO26n | PyTorch FP32 | **109.5** | 9.1 ms | 55 MB | 5.2 MB |
+| YOLO26n | PyTorch FP16 | 59.9 | 16.7 ms | 44 MB | 5.2 MB |
 
 FP16 **no** acelera en esta 1650 Turing; los tensor cores son débiles y Ultralytics marca `half` como deprecado. ONNX Runtime GPU pidió CUDA 13 + cuDNN 9 incompatibles con el stack PyTorch cu124, así que el número ONNX es CPU. No se finge TensorRT.
 
@@ -44,6 +59,6 @@ Objetivo de producto (≥25 FPS a 640 con nano): **cumplido en PyTorch FP32** (1
 
 ## Artefactos
 
-- Pesos: `weights/yolo11n_mc_640.pt` / `.onnx` y `weights/yolo11s_mc_640.pt` / `.onnx`
+- Pesos: `weights/yolo11n_mc_640.pt` / `.onnx`, `weights/yolo11s_mc_640.pt` / `.onnx`, `weights/yolo26n_mc_640.pt` / `.onnx`
 - Vídeo: `outputs/videos/gtsdb_test_sequence_pred.mp4` (secuencia de test GTSDB + ByteTrack)
 - Figuras: `outputs/figures/`

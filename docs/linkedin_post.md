@@ -15,7 +15,7 @@ En España no hay un dataset fine-grained grande y limpio. El trabajo de verdad 
 - Export ONNX + FP16 medidos en la 1650.
 
 **Resultados**
-YOLO11n @ 640, test GTSDB: mAP50 **0.42**, **117 FPS**. YOLO11s: mAP50 **0.63**, **73 FPS**. FP16 no acelera en Turing. Las señales pequeñas siguen siendo el cuello de botella.
+YOLO11n @ 640, test GTSDB: mAP50 **0.42**, **117 FPS**. YOLO11s: mAP50 **0.63**, **73 FPS**. YOLO26n: mAP50 **0.41**, **110 FPS** (no gana a YOLO11n aquí). FP16 no acelera en Turing. Las señales pequeñas siguen siendo el cuello de botella.
 
 **Límites (honestos)**
 No es un ADAS. No cubre el catálogo entero. El train principal es europeo Vienna-compatible, no un dataset masivo propio español. No hay Jetson ni Raspberry en este repo.
