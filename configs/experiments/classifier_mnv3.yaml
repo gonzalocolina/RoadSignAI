@@ -1,0 +1,16 @@
+name: classifier_mnv3
+task: classify
+architecture: two_stage
+backbone: mobilenet_v3_small
+imgsz: 224
+epochs: 25
+batch: 64
+device: 0
+amp: true
+patience: 8
+seed: 42
+lr: 0.003
+weight_decay: 0.0001
+data_root: data/processed/gtsrb_dgt
+project: runs/classify
+exist_ok: true

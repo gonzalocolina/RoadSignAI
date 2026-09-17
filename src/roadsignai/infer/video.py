@@ -1,0 +1,136 @@
+from __future__ import annotations
+
+import time
+from pathlib import Path
+
+import cv2
+
+from roadsignai import REPO_ROOT
+from roadsignai.infer.overlay import OverlayDet, draw_detections
+from roadsignai.infer.tracking import TrackSmoother
+from roadsignai.infer.two_stage import TwoStageClassifier, crop_with_pad
+from roadsignai.taxonomy import load_taxonomy
+
+
+def infer_video(
+    source: Path,
+    weights: Path,
+    output: Path | None = None,
+    imgsz: int = 640,
+    conf: float = 0.25,
+    tracker: str = "bytetrack.yaml",
+    classifier_weights: Path | None = None,
+    max_frames: int | None = None,
+    fp16: bool = True,
+) -> Path:
+    from ultralytics import YOLO
+    import torch
+
+    taxonomy = load_taxonomy()
+    model = YOLO(str(weights))
+    device = 0 if torch.cuda.is_available() else "cpu"
+    clf = TwoStageClassifier(classifier_weights, device=device) if classifier_weights else None
+    smoother = TrackSmoother(taxonomy=taxonomy)
+
+    cap = cv2.VideoCapture(str(source))
+    if not cap.isOpened():
+        raise FileNotFoundError(f"Cannot open video {source}")
+    fps_in = cap.get(cv2.CAP_PROP_FPS) or 25.0
+    width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+    height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    output = output or (REPO_ROOT / "outputs" / "videos" / f"{source.stem}_pred.mp4")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    writer = cv2.VideoWriter(
+        str(output), cv2.VideoWriter_fourcc(*"mp4v"), fps_in, (width, height)
+    )
+
+    subtitle = "GTX 1650 Laptop · no ADAS"
+    n = 0
+    t_hist: list[float] = []
+    while True:
+        ok, frame = cap.read()
+        if not ok:
+            break
+        t0 = time.perf_counter()
+        results = model.track(
+            frame,
+            imgsz=imgsz,
+            conf=conf,
+            device=device,
+            persist=True,
+            tracker=tracker,
+            verbose=False,
+            half=fp16 and device != "cpu",
+        )
+        dets: list[OverlayDet] = []
+        r0 = results[0]
+        if r0.boxes is not None and len(r0.boxes):
+            xyxy = r0.boxes.xyxy.cpu().numpy()
+            confs = r0.boxes.conf.cpu().numpy()
+            clss = r0.boxes.cls.cpu().numpy().astype(int)
+            ids = r0.boxes.id
+            track_ids = ids.cpu().numpy().astype(int) if ids is not None else [None] * len(clss)
+            for box, score, cls_id, tid in zip(xyxy, confs, clss, track_ids):
+                class_id = int(cls_id)
+                label = None
+                if clf is not None:
+                    crop = crop_with_pad(frame, box)
+                    class_id, clf_conf = clf.predict_crop(crop)
+                    score = float(min(score, clf_conf) if clf_conf else score)
+                    label = taxonomy.by_id(class_id).display
+                dets.append(
+                    OverlayDet(
+                        xyxy=tuple(float(v) for v in box),
+                        class_id=class_id,
+                        conf=float(score),
+                        track_id=int(tid) if tid is not None else None,
+                        label=label,
+                    )
+                )
+        dets = smoother.smooth(dets)
+        latency = time.perf_counter() - t0
+        t_hist.append(latency)
+        fps = 1.0 / (sum(t_hist[-30:]) / min(len(t_hist), 30))
+        vis = draw_detections(frame, dets, taxonomy=taxonomy, fps=fps, subtitle=subtitle)
+        writer.write(vis)
+        n += 1
+        if max_frames is not None and n >= max_frames:
+            break
+
+    cap.release()
+    writer.release()
+    print(f"[video] wrote {n} frames -> {output}")
+    return output
+
+
+def infer_image(source: Path, weights: Path, output: Path | None = None, imgsz: int = 640) -> Path:
+    from ultralytics import YOLO
+    import torch
+
+    taxonomy = load_taxonomy()
+    model = YOLO(str(weights))
+    device = 0 if torch.cuda.is_available() else "cpu"
+    frame = cv2.imread(str(source))
+    if frame is None:
+        raise FileNotFoundError(source)
+    results = model.predict(frame, imgsz=imgsz, device=device, verbose=False)
+    dets: list[OverlayDet] = []
+    r0 = results[0]
+    if r0.boxes is not None:
+        for box, score, cls_id in zip(
+            r0.boxes.xyxy.cpu().numpy(),
+            r0.boxes.conf.cpu().numpy(),
+            r0.boxes.cls.cpu().numpy().astype(int),
+        ):
+            dets.append(
+                OverlayDet(
+                    xyxy=tuple(float(v) for v in box),
+                    class_id=int(cls_id),
+                    conf=float(score),
+                )
+            )
+    vis = draw_detections(frame, dets, taxonomy=taxonomy, subtitle="GTX 1650 Laptop")
+    output = output or (REPO_ROOT / "outputs" / "figures" / f"{source.stem}_pred.jpg")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    cv2.imwrite(str(output), vis)
+    return output

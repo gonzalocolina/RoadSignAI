@@ -1,0 +1,71 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+from roadsignai import REPO_ROOT
+from roadsignai.io import dump_json, load_yaml
+from roadsignai.taxonomy import load_taxonomy
+
+
+def eval_detect(weights: Path, data_yaml: Path | None = None, split: str = "test") -> dict:
+    from ultralytics import YOLO
+
+    taxonomy = load_taxonomy()
+    data_yaml = data_yaml or (REPO_ROOT / "configs" / "data" / "gtsdb_dgt.yaml")
+    model = YOLO(str(weights))
+    results = model.val(
+        data=str(data_yaml),
+        split=split,
+        plots=True,
+        save_json=True,
+        device=0 if _cuda() else "cpu",
+    )
+    metrics = {
+        "weights": str(weights),
+        "split": split,
+        "precision": _metric(results, "mp"),
+        "recall": _metric(results, "mr"),
+        "mAP50": _metric(results, "map50"),
+        "mAP50-95": _metric(results, "map"),
+        "n_classes": taxonomy.n_classes,
+        "per_class_ap50": _per_class(results, taxonomy),
+    }
+    name = Path(weights).parent.parent.name
+    dump_json(REPO_ROOT / "outputs" / "metrics" / f"{name}_{split}.json", metrics)
+    return metrics
+
+
+def _cuda() -> bool:
+    try:
+        import torch
+
+        return torch.cuda.is_available()
+    except Exception:
+        return False
+
+
+def _metric(results, attr: str) -> float | None:
+    box = getattr(results, "box", None)
+    if box is None:
+        return None
+    value = getattr(box, attr, None)
+    if value is None:
+        return None
+    try:
+        return float(value)
+    except TypeError:
+        return float(value.item())
+
+
+def _per_class(results, taxonomy) -> dict[str, float]:
+    box = getattr(results, "box", None)
+    if box is None or getattr(box, "ap50", None) is None:
+        return {}
+    ap50 = box.ap50
+    out = {}
+    for idx, cls in enumerate(taxonomy.classes):
+        try:
+            out[cls.key] = float(ap50[idx])
+        except Exception:
+            continue
+    return out

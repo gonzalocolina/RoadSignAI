@@ -1,0 +1,46 @@
+# Taxonomía DGT 2025 (v1)
+
+Lista operativa de las 36 clases. Fuente normativa: Real Decreto 465/2025, Catálogo oficial de señales de la circulación. Los pictogramas de train proceden de GTSDB/GTSRB (Vienna Convention) mapeados a estos códigos.
+
+| id | clave | código | nombre en español | familia | id GTSDB |
+|---:|---|---|---|---|---:|
+| 0 | R-301_20 | R-301 | Velocidad máxima 20 | prohibitory | 0 |
+| 1 | R-301_30 | R-301 | Velocidad máxima 30 | prohibitory | 1 |
+| 2 | R-301_50 | R-301 | Velocidad máxima 50 | prohibitory | 2 |
+| 3 | R-301_60 | R-301 | Velocidad máxima 60 | prohibitory | 3 |
+| 4 | R-301_70 | R-301 | Velocidad máxima 70 | prohibitory | 4 |
+| 5 | R-301_80 | R-301 | Velocidad máxima 80 | prohibitory | 5 |
+| 6 | R-501_80 | R-501 | Fin de velocidad máxima 80 | restriction_end | 6 |
+| 7 | R-301_100 | R-301 | Velocidad máxima 100 | prohibitory | 7 |
+| 8 | R-301_120 | R-301 | Velocidad máxima 120 | prohibitory | 8 |
+| 9 | R-305 | R-305 | Adelantamiento prohibido | prohibitory | 9 |
+| 10 | R-306 | R-306 | Adelantamiento prohibido para camiones | prohibitory | 10 |
+| 11 | P-1 | P-1 | Intersección con prioridad | warning | 11 |
+| 12 | R-3 | R-3 | Calzada con prioridad | priority | 12 |
+| 13 | R-1 | R-1 | Ceda el paso | priority | 13 |
+| 14 | R-2 | R-2 | Stop | priority | 14 |
+| 15 | R-100 | R-100 | Circulación prohibida | prohibitory | 15 |
+| 16 | R-101 | R-101 | Entrada prohibida | prohibitory | 17 |
+| 17 | P-50 | P-50 | Otros peligros | warning | 18 |
+| 18 | P-13b | P-13b | Curva peligrosa a la izquierda | warning | 19 |
+| 19 | P-13a | P-13a | Curva peligrosa a la derecha | warning | 20 |
+| 20 | P-14 | P-14 | Sucesión de curvas | warning | 21 |
+| 21 | P-15 | P-15 | Perfil irregular | warning | 22 |
+| 22 | P-19 | P-19 | Pavimento deslizante | warning | 23 |
+| 23 | P-17 | P-17 | Estrechamiento de calzada | warning | 24 |
+| 24 | P-18 | P-18 | Obras | warning | 25 |
+| 25 | P-3 | P-3 | Semáforos | warning | 26 |
+| 26 | P-20a | P-20a | Paso para peatones | warning | 27 |
+| 27 | P-21a | P-21a | Niños | warning | 28 |
+| 28 | P-22b | P-22b | Ciclistas | warning | 29 |
+| 29 | R-500 | R-500 | Fin de prohibiciones | restriction_end | 32 |
+| 30 | R-400_right | R-400 | Sentido obligatorio a la derecha | mandatory | 33 |
+| 31 | R-400_left | R-400 | Sentido obligatorio a la izquierda | mandatory | 34 |
+| 32 | R-400_ahead | R-400 | Sentido obligatorio de frente | mandatory | 35 |
+| 33 | R-401 | R-401 | Paso obligatorio por la derecha | mandatory | 38 |
+| 34 | R-403 | R-403 | Sentido giratorio obligatorio | mandatory | 40 |
+| 35 | R-506 | R-506 | Fin de adelantamiento prohibido | restriction_end | 41 |
+
+Etiqueta en overlay: `R-301 50 — Velocidad máxima`.
+
+Archivo canónico: `configs/taxonomy.yaml`.

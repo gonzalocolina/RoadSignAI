@@ -1,0 +1,67 @@
+gtsdb:
+  name: German Traffic Sign Detection Benchmark
+  role: train_detect_primary
+  license: Academic research (INI / University of Copenhagen ERDA archive)
+  url: https://sid.erda.dk/public/archives/ff17dc924eba88d5d01a807357d6614c/FullIJCNN2013.zip
+  homepage: https://benchmark.ini.rub.de/gtsdb_dataset.html
+  citation: Houben et al., IJCNN 2013
+  notes: >
+    900 imágenes 1360×800, Vienna Convention. No es español, pero los pictogramas
+    son compatibles con el catálogo DGT. Split oficial: 00000-00599 train+val,
+    00600-00899 test. Val = bloque contiguo 00500-00599 (no split aleatorio de frames).
+
+gtsrb:
+  name: German Traffic Sign Recognition Benchmark
+  role: train_classifier
+  license: Academic research (INI ERDA archive)
+  train_url: https://sid.erda.dk/public/archives/daaeac0d7ce1152aea9b61d9f1e19370/GTSRB_Final_Training_Images.zip
+  test_images_url: https://sid.erda.dk/public/archives/daaeac0d7ce1152aea9b61d9f1e19370/GTSRB_Final_Test_Images.zip
+  test_gt_url: https://sid.erda.dk/public/archives/daaeac0d7ce1152aea9b61d9f1e19370/GTSRB_Final_Test_GT.zip
+  homepage: https://benchmark.ini.rub.de/gtsrb_dataset.html
+  notes: Recortes de clasificación. Mismas 43 clases GTSDB. Se mapean a la taxonomía DGT.
+
+dorie:
+  name: Dataset of Road Infrastructure Elements
+  role: optional_spanish_superclass_eval
+  license: Check Zenodo record (CC, verify before redistribution)
+  doi: 10.5281/zenodo.17277466
+  url: https://zenodo.org/records/17277466/files/DORIE.zip?download=1
+  homepage: https://doi.org/10.3390/s25216653
+  notes: >
+    Carretera A2 (España), 938 imágenes 5568×4872. Señales agrupadas Pro/Dan/Man/Oth.
+    No sirve para fine-grained. Útil para robustez de objetos pequeños y detector
+    de superclase. Respetar split espacial del dataset. 5.5 GB.
+
+ceit_tsr:
+  name: Ceit-TSR
+  role: unavailable
+  cited: https://github.com/oipa/CITS-traffic-alerts
+  status: 404 as of 2026-09-17
+  notes: Validación española difícil (lluvia, blur, suciedad). No disponible; no bloquear v1.
+
+roboflow_spanish:
+  name: Roboflow "Spanish traffic signs" (~25 classes)
+  role: audit_failed
+  status: No se localizó un dataset público con las clases R-1 / R-301_* / S-13 / TP-18
+           y licencia Public Domain citadas en guide.md. Hay datasets latinoamericanos
+           con códigos R-* distintos. No se usa como train.
+
+mapillary_mtsd:
+  name: Mapillary Traffic Sign Dataset
+  role: excluded_v1
+  license: CC BY-NC-SA
+  notes: No redistribuir en portfolio público. Fuera de v1.
+
+mixset:
+  name: DAUS-Lab Mixset / Spanish Traffic Sign Dataset
+  role: classification_reference
+  homepage: https://daus-lab.github.io/spanish-traffic-sign-dataset/
+  notes: Clasificación (crops), no detección en escena. GTSRB cubre el clasificador v1.
+
+splits:
+  policy: contiguous_by_filename
+  never: random_frame_split_from_same_sequence
+  gtsdb:
+    train_ids: [0, 499]
+    val_ids: [500, 599]
+    test_ids: [600, 899]

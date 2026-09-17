@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "roadsignai"
+version = "0.1.0"
+description = "Detección de señales de tráfico españolas (DGT 2025) sobre YOLO, medible en GTX 1650."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "RoadSignAI" }]
+license = { text = "MIT" }
+dependencies = [
+  "ultralytics>=8.3.0",
+  "opencv-python-headless>=4.9.0",
+  "PyYAML>=6.0",
+  "pandas>=2.0",
+  "numpy>=1.24",
+  "Pillow>=10.0",
+  "tqdm>=4.66",
+  "matplotlib>=3.8",
+  "onnx>=1.16",
+  "onnxruntime-gpu>=1.18",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+roadsignai = "roadsignai.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

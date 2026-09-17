@@ -1,0 +1,69 @@
+version: "2025.1"
+catalog: "Catálogo oficial de señales de la circulación (RD 465/2025)"
+n_classes: 36
+notes: >
+  v1 cubre 36 clases frecuentes, Vienna-compatibles, alineadas al catálogo DGT 2025.
+  Las variantes numéricas de R-301 son clases distintas: el dígito es la tarea.
+  No se cubre el catálogo completo. Códigos DGT 2025 (p. ej. adelantamiento prohibido
+  es R-305, no el R-302 del catálogo anterior).
+
+classes:
+  - {id: 0,  key: R-301_20,  code: R-301, panel: "20",  name_es: Velocidad máxima 20,  display: "R-301 20 — Velocidad máxima", family: prohibitory, gtsdb: 0}
+  - {id: 1,  key: R-301_30,  code: R-301, panel: "30",  name_es: Velocidad máxima 30,  display: "R-301 30 — Velocidad máxima", family: prohibitory, gtsdb: 1}
+  - {id: 2,  key: R-301_50,  code: R-301, panel: "50",  name_es: Velocidad máxima 50,  display: "R-301 50 — Velocidad máxima", family: prohibitory, gtsdb: 2}
+  - {id: 3,  key: R-301_60,  code: R-301, panel: "60",  name_es: Velocidad máxima 60,  display: "R-301 60 — Velocidad máxima", family: prohibitory, gtsdb: 3}
+  - {id: 4,  key: R-301_70,  code: R-301, panel: "70",  name_es: Velocidad máxima 70,  display: "R-301 70 — Velocidad máxima", family: prohibitory, gtsdb: 4}
+  - {id: 5,  key: R-301_80,  code: R-301, panel: "80",  name_es: Velocidad máxima 80,  display: "R-301 80 — Velocidad máxima", family: prohibitory, gtsdb: 5}
+  - {id: 6,  key: R-501_80,  code: R-501, panel: "80",  name_es: Fin de velocidad máxima 80, display: "R-501 80 — Fin de velocidad máxima", family: restriction_end, gtsdb: 6}
+  - {id: 7,  key: R-301_100, code: R-301, panel: "100", name_es: Velocidad máxima 100, display: "R-301 100 — Velocidad máxima", family: prohibitory, gtsdb: 7}
+  - {id: 8,  key: R-301_120, code: R-301, panel: "120", name_es: Velocidad máxima 120, display: "R-301 120 — Velocidad máxima", family: prohibitory, gtsdb: 8}
+  - {id: 9,  key: R-305,     code: R-305, panel: null, name_es: Adelantamiento prohibido, display: "R-305 — Adelantamiento prohibido", family: prohibitory, gtsdb: 9}
+  - {id: 10, key: R-306,     code: R-306, panel: null, name_es: Adelantamiento prohibido para camiones, display: "R-306 — Adelantamiento prohibido (camiones)", family: prohibitory, gtsdb: 10}
+  - {id: 11, key: P-1,       code: P-1,   panel: null, name_es: Intersección con prioridad, display: "P-1 — Intersección con prioridad", family: warning, gtsdb: 11}
+  - {id: 12, key: R-3,       code: R-3,   panel: null, name_es: Calzada con prioridad, display: "R-3 — Calzada con prioridad", family: priority, gtsdb: 12}
+  - {id: 13, key: R-1,       code: R-1,   panel: null, name_es: Ceda el paso, display: "R-1 — Ceda el paso", family: priority, gtsdb: 13}
+  - {id: 14, key: R-2,       code: R-2,   panel: null, name_es: Stop, display: "R-2 — Stop", family: priority, gtsdb: 14}
+  - {id: 15, key: R-100,     code: R-100, panel: null, name_es: Circulación prohibida, display: "R-100 — Circulación prohibida", family: prohibitory, gtsdb: 15}
+  - {id: 16, key: R-101,     code: R-101, panel: null, name_es: Entrada prohibida, display: "R-101 — Entrada prohibida", family: prohibitory, gtsdb: 17}
+  - {id: 17, key: P-50,      code: P-50,  panel: null, name_es: Otros peligros, display: "P-50 — Otros peligros", family: warning, gtsdb: 18}
+  - {id: 18, key: P-13b,     code: P-13b, panel: null, name_es: Curva peligrosa a la izquierda, display: "P-13b — Curva peligrosa a la izquierda", family: warning, gtsdb: 19}
+  - {id: 19, key: P-13a,     code: P-13a, panel: null, name_es: Curva peligrosa a la derecha, display: "P-13a — Curva peligrosa a la derecha", family: warning, gtsdb: 20}
+  - {id: 20, key: P-14,      code: P-14,  panel: null, name_es: Sucesión de curvas, display: "P-14 — Sucesión de curvas", family: warning, gtsdb: 21}
+  - {id: 21, key: P-15,      code: P-15,  panel: null, name_es: Perfil irregular, display: "P-15 — Perfil irregular", family: warning, gtsdb: 22}
+  - {id: 22, key: P-19,      code: P-19,  panel: null, name_es: Pavimento deslizante, display: "P-19 — Pavimento deslizante", family: warning, gtsdb: 23}
+  - {id: 23, key: P-17,      code: P-17,  panel: null, name_es: Estrechamiento de calzada, display: "P-17 — Estrechamiento de calzada", family: warning, gtsdb: 24}
+  - {id: 24, key: P-18,      code: P-18,  panel: null, name_es: Obras, display: "P-18 — Obras", family: warning, gtsdb: 25}
+  - {id: 25, key: P-3,       code: P-3,   panel: null, name_es: Semáforos, display: "P-3 — Semáforos", family: warning, gtsdb: 26}
+  - {id: 26, key: P-20a,     code: P-20a, panel: null, name_es: Paso para peatones, display: "P-20a — Paso para peatones", family: warning, gtsdb: 27}
+  - {id: 27, key: P-21a,     code: P-21a, panel: null, name_es: Niños, display: "P-21a — Niños", family: warning, gtsdb: 28}
+  - {id: 28, key: P-22b,     code: P-22b, panel: null, name_es: Ciclistas, display: "P-22b — Ciclistas", family: warning, gtsdb: 29}
+  - {id: 29, key: R-500,     code: R-500, panel: null, name_es: Fin de prohibiciones, display: "R-500 — Fin de prohibiciones", family: restriction_end, gtsdb: 32}
+  - {id: 30, key: R-400_right, code: R-400, panel: null, name_es: Sentido obligatorio a la derecha, display: "R-400 — Sentido obligatorio (derecha)", family: mandatory, gtsdb: 33}
+  - {id: 31, key: R-400_left,  code: R-400, panel: null, name_es: Sentido obligatorio a la izquierda, display: "R-400 — Sentido obligatorio (izquierda)", family: mandatory, gtsdb: 34}
+  - {id: 32, key: R-400_ahead, code: R-400, panel: null, name_es: Sentido obligatorio de frente, display: "R-400 — Sentido obligatorio (frente)", family: mandatory, gtsdb: 35}
+  - {id: 33, key: R-401,     code: R-401, panel: null, name_es: Paso obligatorio por la derecha, display: "R-401 — Paso obligatorio (derecha)", family: mandatory, gtsdb: 38}
+  - {id: 34, key: R-403,     code: R-403, panel: null, name_es: Sentido giratorio obligatorio, display: "R-403 — Sentido giratorio obligatorio", family: mandatory, gtsdb: 40}
+  - {id: 35, key: R-506,     code: R-506, panel: null, name_es: Fin de adelantamiento prohibido, display: "R-506 — Fin de adelantamiento prohibido", family: restriction_end, gtsdb: 41}
+
+dropped_gtsdb:
+  16: "vehículos >3.5 t prohibidos — poco frecuente en GTSDB; no entra en v1"
+  30: "hielo/nieve (P-34) — muy pocos ejemplos"
+  31: "animales en libertad (P-24) — muy pocos ejemplos"
+  36: "frente o derecha — combinada, se cubre con R-400 atómicas"
+  37: "frente o izquierda — igual"
+  39: "paso obligatorio izquierda — raro en GTSDB"
+  42: "fin de adelantamiento prohibido (camiones) — se cubre con R-506 genérico"
+
+dorie_sign_classes:
+  prohibitory: [Pro]
+  danger: [Dan]
+  mandatory: [Man]
+  other: [Oth]
+  ignored_infrastructure: [Bollard, Delineator, Guardrail, Road, Car, Truck]
+
+families_to_dorie:
+  prohibitory: Pro
+  warning: Dan
+  mandatory: Man
+  priority: Oth
+  restriction_end: Oth
