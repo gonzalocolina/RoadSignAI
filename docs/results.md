@@ -41,6 +41,17 @@ AP COCO por tamaño (test, mAP50-95): small 0.274 · medium 0.395 · large 0.764
 
 En este split YOLO26n **no** supera a YOLO11n (0.417 / 0.337). Es más ligero (6.0 vs 6.4 GFLOPs) y casi igual de rápido; el salto de precisión sigue siendo YOLO11s.
 
+## Detector genérico YOLO11n (`traffic_sign`) @ 640
+
+Una sola clase. Localizar la señal es fácil; el problema fino es el pictograma.
+
+| split | Precision | Recall | mAP50 | mAP50-95 |
+|---|---:|---:|---:|---:|
+| val (100 img) | 0.911 | 0.863 | 0.916 | 0.737 |
+| **test (300 img, 361 boxes)** | **0.965** | **0.928** | **0.974** | **0.797** |
+
+AP COCO: small 0.703 · medium 0.840 · large 0.888. **119 FPS** PyTorch FP32. El clasificador MobileNetV3-Small (GTSRB) se reporta aparte; el end-to-end de dos etapas no es este mAP.
+
 ## Inferencia medida (640, batch 1, GTX 1650)
 
 | modelo | backend | FPS | latencia | VRAM | tamaño |
@@ -52,6 +63,7 @@ En este split YOLO26n **no** supera a YOLO11n (0.417 / 0.337). Es más ligero (6
 | YOLO11s | PyTorch FP16 | 22.6 | 44.3 ms | 64 MB | 18.3 MB |
 | YOLO26n | PyTorch FP32 | **109.5** | 9.1 ms | 55 MB | 5.2 MB |
 | YOLO26n | PyTorch FP16 | 59.9 | 16.7 ms | 44 MB | 5.2 MB |
+| YOLO11n genérico | PyTorch FP32 | **119.4** | 8.4 ms | 56 MB | 5.2 MB |
 
 FP16 **no** acelera en esta 1650 Turing; los tensor cores son débiles y Ultralytics marca `half` como deprecado. ONNX Runtime GPU pidió CUDA 13 + cuDNN 9 incompatibles con el stack PyTorch cu124, así que el número ONNX es CPU. No se finge TensorRT.
 
@@ -59,6 +71,6 @@ Objetivo de producto (≥25 FPS a 640 con nano): **cumplido en PyTorch FP32** (1
 
 ## Artefactos
 
-- Pesos: `weights/yolo11n_mc_640.pt` / `.onnx`, `weights/yolo11s_mc_640.pt` / `.onnx`, `weights/yolo26n_mc_640.pt` / `.onnx`
+- Pesos: `weights/yolo11n_mc_640.pt` / `.onnx`, `weights/yolo11s_mc_640.pt` / `.onnx`, `weights/yolo26n_mc_640.pt` / `.onnx`, `weights/yolo11n_generic_640.pt` / `.onnx`
 - Vídeo: `outputs/videos/gtsdb_test_sequence_pred.mp4` (secuencia de test GTSDB + ByteTrack)
 - Figuras: `outputs/figures/`

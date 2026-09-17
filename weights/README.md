@@ -10,5 +10,6 @@ Los `.pt` / `.onnx` de v1 se versionan aquí cuando caben en GitHub (~5–10 MB)
 | `yolo11s_mc_640.onnx` | export opset 12, 36.2 MB |
 | `yolo26n_mc_640.pt` | YOLO26n fine-tuned, 5.2 MB, mAP50 test 0.406 |
 | `yolo26n_mc_640.onnx` | export opset 12, 9.4 MB |
+| `yolo11n_generic_640.pt` | detector 1 clase `traffic_sign`, mAP50 test 0.974 |
 
 Entrenar de nuevo: `python -m roadsignai.cli train --exp yolo11n_mc_640` o `yolo11s_mc_640`.

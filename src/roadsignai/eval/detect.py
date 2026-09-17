@@ -12,6 +12,8 @@ def eval_detect(weights: Path, data_yaml: Path | None = None, split: str = "test
 
     taxonomy = load_taxonomy()
     data_yaml = data_yaml or (REPO_ROOT / "configs" / "data" / "gtsdb_dgt.yaml")
+    data_cfg = load_yaml(data_yaml)
+    n_classes = int(data_cfg.get("nc", taxonomy.n_classes))
     try:
         from ultralytics import settings as yolo_settings
 
@@ -33,8 +35,12 @@ def eval_detect(weights: Path, data_yaml: Path | None = None, split: str = "test
         "recall": _metric(results, "mr"),
         "mAP50": _metric(results, "map50"),
         "mAP50-95": _metric(results, "map"),
-        "n_classes": taxonomy.n_classes,
-        "per_class_ap50": _per_class(results, taxonomy),
+        "n_classes": n_classes,
+        "per_class_ap50": (
+            {"traffic_sign": _metric(results, "map50")}
+            if n_classes == 1
+            else _per_class(results, taxonomy)
+        ),
         "coco_size": {
             "small": _metric(results, "map_small"),
             "medium": _metric(results, "map_medium"),

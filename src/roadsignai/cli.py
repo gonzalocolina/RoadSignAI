@@ -22,6 +22,7 @@ def build_parser() -> argparse.ArgumentParser:
     ev.add_argument("--weights", required=True)
     ev.add_argument("--split", default="test")
     ev.add_argument("--data", default=None)
+    ev.add_argument("--classifier", default=None, help="If set, run two-stage eval")
 
     inf = sub.add_parser("infer-video", help="Run video inference with tracking")
     inf.add_argument("--source", required=True)
@@ -93,10 +94,21 @@ def main(argv: list[str] | None = None) -> int:
             print(train_detect(exp))
         return 0
     if args.cmd == "eval":
+        data = Path(args.data) if args.data else None
+        if args.classifier:
+            from roadsignai.eval.two_stage import eval_two_stage
+
+            print(eval_two_stage(Path(args.weights), Path(args.classifier), split=args.split))
+            return 0
+        weights = Path(args.weights)
+        if "classif" in weights.stem or weights.parent.name == "classifier_mnv3":
+            from roadsignai.eval.classify import eval_classifier
+
+            print(eval_classifier(weights, split=args.split))
+            return 0
         from roadsignai.eval.detect import eval_detect
 
-        data = Path(args.data) if args.data else None
-        print(eval_detect(Path(args.weights), data_yaml=data, split=args.split))
+        print(eval_detect(weights, data_yaml=data, split=args.split))
         return 0
     if args.cmd == "infer-video":
         from roadsignai.infer.video import infer_video

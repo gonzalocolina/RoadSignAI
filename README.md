@@ -26,7 +26,7 @@ Tras entrenar, el overlay muestra por ejemplo `R-301 50 — Velocidad máxima` c
 
 Métricas y comparación: [`docs/results.md`](docs/results.md) y [`outputs/metrics/`](outputs/metrics/). Decisiones: [`docs/decisions.md`](docs/decisions.md).
 
-**Medido en GTX 1650, test GTSDB, 640:** YOLO11n mAP50 **0.417** / **117 FPS**; YOLO11s **0.626** / **73 FPS**; YOLO26n **0.406** / **110 FPS**. FP16 no acelera en esta Turing. Las cajas grandes van mucho mejor que las pequeñas.
+**Medido en GTX 1650, test GTSDB, 640:** YOLO11n mAP50 **0.417** / **117 FPS**; YOLO11s **0.626** / **73 FPS**; YOLO26n **0.406** / **110 FPS**. Detector genérico (1 clase) mAP50 **0.974**. FP16 no acelera en esta Turing.
 
 ## Taxonomía (36 clases)
 

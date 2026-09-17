@@ -8,6 +8,7 @@ Se actualiza con números reales en `outputs/metrics/` tras los experimentos. Es
 - YOLO11n @ 640: mAP50 0.417 / mAP50-95 0.337 en test, **117 FPS** PyTorch en la 1650.
 - YOLO11s @ 640: mAP50 0.626 / mAP50-95 0.501, **73 FPS**. Más precisión, sigue ≥25 FPS en FP32.
 - YOLO26n @ 640: mAP50 0.406 / mAP50-95 0.314, **110 FPS**. Disponible en Ultralytics 8.4; no mejora a YOLO11n en este split.
+- Detector genérico 1 clase: mAP50 0.974. Localizar es fácil; clasificar el recorte es el otro cuello de botella.
 - Overlay en español + ByteTrack sobre la secuencia de test.
 - Export ONNX 10 MB. FP16 medido y más lento aquí: se publica así.
 
