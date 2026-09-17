@@ -2,13 +2,24 @@
 
 Se actualiza con números reales en `outputs/metrics/` tras los experimentos. Esta página fija el marco.
 
-## Qué tiene que funcionar
+## Qué funcionó
 
-- Overlay con bbox + código DGT + nombre en español + confianza.
-- Tracking temporal (ByteTrack) y suavizado de clase por ID.
-- Métricas de detección (P, R, mAP50, mAP50-95), no “accuracy 95%”.
-- FPS / latencia / VRAM en **GTX 1650 Laptop**.
-- ONNX y/o FP16 comparados con PyTorch cuando existan artefactos.
+- Taxonomía DGT 2025 de 36 clases y mapeo GTSDB reproducible.
+- YOLO11n @ 640: mAP50 0.417 / mAP50-95 0.337 en test, **117 FPS** PyTorch en la 1650.
+- Overlay en español + ByteTrack sobre la secuencia de test.
+- Export ONNX 10 MB. FP16 medido y más lento aquí: se publica así.
+
+## Qué no funcionó (todavía / de verdad)
+
+- AMP de entrenamiento: Ultralytics lo desactiva en la 1650.
+- FP16 de inferencia: no gana FPS en Turing.
+- ONNX Runtime GPU: exige CUDA 13; el número ONNX es CPU (~22 FPS).
+- Clases raras de peligro: AP cercano a 0 (pocos ejemplos, no un fallo de software).
+- Ceit-TSR y el Roboflow español de 25 clases: no disponibles.
+
+## v2
+
+Dataset propio en carretera española, reintentar Ceit-TSR, más clases, INT8 solo si se calibra en esta GPU, placa edge real si existe.
 
 ## Qué se espera que falle
 

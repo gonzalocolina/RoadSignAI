@@ -15,8 +15,9 @@ En España no hay un dataset fine-grained grande y limpio. El trabajo de verdad 
 - Export ONNX + FP16 medidos en la 1650.
 
 **Resultados**
-*(rellenar con `outputs/metrics/comparison.md` tras el entrenamiento)*  
-mAP50 · FPS · VRAM en GTX 1650.
+YOLO11n @ 640, test GTSDB (300 imágenes): mAP50 **0.42**, mAP50-95 **0.34**. En la GTX 1650: **117 FPS** PyTorch FP32. FP16 no acelera en Turing (56 FPS). ONNX exportado; ORT-GPU no encajó con CUDA 13 vs PyTorch cu124.
+
+R-1 / R-2 / R-3 salen bien; las señales pequeñas (AP 0.33 vs 0.72 en grandes) son el cuello de botella, como decía DORIE.
 
 **Límites (honestos)**
 No es un ADAS. No cubre el catálogo entero. El train principal es europeo Vienna-compatible, no un dataset masivo propio español. No hay Jetson ni Raspberry en este repo.
