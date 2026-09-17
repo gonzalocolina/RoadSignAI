@@ -2,6 +2,8 @@
 
 | archivo | mAP50 | mAP50-95 | FPS | latencia (ms) | VRAM (MB) |
 |---|---:|---:|---:|---:|---:|
+| classifier_mnv3_test.json |  |  |  |  |  |
+| classifier_mnv3_train.json | 0.9870298313878081 |  |  |  |  |
 | comparison.json |  |  |  |  |  |
 | dataset_stats.json |  |  |  |  |  |
 | export_best.json |  |  |  |  |  |
@@ -16,6 +18,7 @@
 | speed_yolo11s_mc_640_pytorch_640.json |  |  | 72.58 | 13.78 | 93.9 |
 | speed_yolo26n_mc_640_fp16_pytorch_640.json |  |  | 59.89 | 16.7 | 43.7 |
 | speed_yolo26n_mc_640_pytorch_640.json |  |  | 109.52 | 9.13 | 55.2 |
+| two_stage_test.json |  |  |  |  |  |
 | yolo11n_generic_640_test.json | 0.9743246705234241 | 0.7974232052839388 |  |  |  |
 | yolo11n_generic_640_train.json |  |  |  |  |  |
 | yolo11n_mc_640_test.json | 0.4171134744889093 | 0.3369487151802846 |  |  |  |

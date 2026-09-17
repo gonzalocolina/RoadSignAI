@@ -50,7 +50,25 @@ Una sola clase. Localizar la señal es fácil; el problema fino es el pictograma
 | val (100 img) | 0.911 | 0.863 | 0.916 | 0.737 |
 | **test (300 img, 361 boxes)** | **0.965** | **0.928** | **0.974** | **0.797** |
 
-AP COCO: small 0.703 · medium 0.840 · large 0.888. **119 FPS** PyTorch FP32. El clasificador MobileNetV3-Small (GTSRB) se reporta aparte; el end-to-end de dos etapas no es este mAP.
+AP COCO: small 0.703 · medium 0.840 · large 0.888. **119 FPS** PyTorch FP32.
+
+## Clasificador MobileNetV3-Small (GTSRB → DGT)
+
+25 epochs, early stopping en epoch 20. Recortes 224 px. Val acc **0.987**, test GTSRB **0.980** (11700 imágenes).
+
+Clases débiles en test: R-403 0.34 · P-15 0.79. El resto de frecuentes está por encima de 0.93 (R-1/R-2/R-305 = 1.0).
+
+## Dos etapas (detector genérico + clasificador) en test GTSDB
+
+No es mAP COCO: matching greedy IoU≥0.5 sobre las 349 cajas DGT.
+
+| | valor |
+|---|---:|
+| localización P / R | 0.866 / 0.960 |
+| accuracy del recorte (cajas emparejadas) | **0.991** |
+| recall end-to-end (clase correcta / GT) | **0.951** |
+
+Localizar + clasificar el crop gana al YOLO11n plano (mAP50 0.417) en esta métrica de “caja buena y código correcto”. El mAP multiclass sigue siendo la cifra comparable entre detectores de 36 clases; no se mezclan.
 
 ## Inferencia medida (640, batch 1, GTX 1650)
 

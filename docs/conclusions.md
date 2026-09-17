@@ -9,6 +9,7 @@ Se actualiza con números reales en `outputs/metrics/` tras los experimentos. Es
 - YOLO11s @ 640: mAP50 0.626 / mAP50-95 0.501, **73 FPS**. Más precisión, sigue ≥25 FPS en FP32.
 - YOLO26n @ 640: mAP50 0.406 / mAP50-95 0.314, **110 FPS**. Disponible en Ultralytics 8.4; no mejora a YOLO11n en este split.
 - Detector genérico 1 clase: mAP50 0.974. Localizar es fácil; clasificar el recorte es el otro cuello de botella.
+- MobileNetV3-Small en GTSRB: **98.0%** test. Pipeline de dos etapas: recall end-to-end **0.95** en GTSDB (IoU≥0.5), no comparable 1:1 con mAP50.
 - Overlay en español + ByteTrack sobre la secuencia de test.
 - Export ONNX 10 MB. FP16 medido y más lento aquí: se publica así.
 

@@ -1,0 +1,6 @@
+{
+  "experiment": "classifier_mnv3",
+  "best": "runs/classify/classifier_mnv3/best.pt",
+  "val_acc": 0.9870298313878081,
+  "seconds": 1789688680.1335464
+}
