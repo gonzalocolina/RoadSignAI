@@ -61,5 +61,8 @@ def eval_by_size(weights: Path, data_yaml: Path | None = None, split: str = "tes
         prec = tp / max(tp + fp, 1)
         rec = tp / max(tp + fn, 1)
         report["bins"][size] = {"tp": tp, "fp": fp, "fn": fn, "precision": prec, "recall": rec}
-    dump_json(REPO_ROOT / "outputs" / "metrics" / f"{Path(weights).parent.parent.name}_sizebins.json", report)
+    name = Path(weights).stem
+    if name in {"best", "last"}:
+        name = Path(weights).resolve().parent.parent.name
+    dump_json(REPO_ROOT / "outputs" / "metrics" / f"{name}_sizebins.json", report)
     return report

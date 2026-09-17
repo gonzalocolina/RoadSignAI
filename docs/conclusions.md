@@ -6,6 +6,7 @@ Se actualiza con números reales en `outputs/metrics/` tras los experimentos. Es
 
 - Taxonomía DGT 2025 de 36 clases y mapeo GTSDB reproducible.
 - YOLO11n @ 640: mAP50 0.417 / mAP50-95 0.337 en test, **117 FPS** PyTorch en la 1650.
+- YOLO11s @ 640: mAP50 0.626 / mAP50-95 0.501, **73 FPS**. Más precisión, sigue ≥25 FPS en FP32.
 - Overlay en español + ByteTrack sobre la secuencia de test.
 - Export ONNX 10 MB. FP16 medido y más lento aquí: se publica así.
 

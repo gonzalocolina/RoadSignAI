@@ -12,6 +12,12 @@ def eval_detect(weights: Path, data_yaml: Path | None = None, split: str = "test
 
     taxonomy = load_taxonomy()
     data_yaml = data_yaml or (REPO_ROOT / "configs" / "data" / "gtsdb_dgt.yaml")
+    try:
+        from ultralytics import settings as yolo_settings
+
+        yolo_settings.update({"datasets_dir": str(REPO_ROOT)})
+    except Exception:
+        pass
     model = YOLO(str(weights))
     results = model.val(
         data=str(data_yaml),
@@ -29,8 +35,15 @@ def eval_detect(weights: Path, data_yaml: Path | None = None, split: str = "test
         "mAP50-95": _metric(results, "map"),
         "n_classes": taxonomy.n_classes,
         "per_class_ap50": _per_class(results, taxonomy),
+        "coco_size": {
+            "small": _metric(results, "map_small"),
+            "medium": _metric(results, "map_medium"),
+            "large": _metric(results, "map_large"),
+        },
     }
     name = Path(weights).stem
+    if name in {"best", "last"}:
+        name = Path(weights).resolve().parent.parent.name
     dump_json(REPO_ROOT / "outputs" / "metrics" / f"{name}_{split}.json", metrics)
     return metrics
 

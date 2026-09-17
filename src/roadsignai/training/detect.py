@@ -80,8 +80,15 @@ def train_detect(exp_path: Path) -> Path:
         "plots": True,
         "pretrained": True,
     }
-    results = model.train(**kwargs)
-    save_dir = Path(results.save_dir)
+    try:
+        results = model.train(**kwargs)
+        save_dir = Path(results.save_dir)
+    except FileNotFoundError as exc:
+        save_dir = REPO_ROOT / cfg.get("project", "runs/detect") / cfg["name"]
+        best = save_dir / "weights" / "best.pt"
+        if not best.exists():
+            raise
+        print(f"[train] final val failed after checkpoints were saved ({exc}); using {best}")
     dump_json(
         REPO_ROOT / "outputs" / "metrics" / f"{cfg['name']}_train.json",
         {
