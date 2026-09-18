@@ -1,0 +1,7 @@
+{
+  "source": "weights/yolo11n_mc_960.pt",
+  "onnx": "weights/yolo11n_mc_960.onnx",
+  "imgsz": 960,
+  "half": false,
+  "size_mb": 10.34
+}

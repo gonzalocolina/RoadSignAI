@@ -23,6 +23,7 @@ def build_parser() -> argparse.ArgumentParser:
     ev.add_argument("--split", default="test")
     ev.add_argument("--data", default=None)
     ev.add_argument("--classifier", default=None, help="If set, run two-stage eval")
+    ev.add_argument("--imgsz", type=int, default=640)
 
     inf = sub.add_parser("infer-video", help="Run video inference with tracking")
     inf.add_argument("--source", required=True)
@@ -108,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         from roadsignai.eval.detect import eval_detect
 
-        print(eval_detect(weights, data_yaml=data, split=args.split))
+        print(eval_detect(weights, data_yaml=data, split=args.split, imgsz=args.imgsz))
         return 0
     if args.cmd == "infer-video":
         from roadsignai.infer.video import infer_video

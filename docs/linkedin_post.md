@@ -15,7 +15,7 @@ En España no hay un dataset fine-grained grande y limpio. El trabajo de verdad 
 - Export ONNX + FP16 medidos en la 1650.
 
 **Resultados**
-YOLO11n @ 640, test GTSDB: mAP50 **0.42**, **117 FPS**. YOLO11s: mAP50 **0.63**, **73 FPS**. YOLO26n no gana a YOLO11n. Detector genérico + MobileNetV3: localizar es fácil (mAP50 0.97) y el recorte se clasifica al **98%** en GTSRB; recall end-to-end **0.95** en GTSDB (no es mAP). FP16 no acelera en Turing.
+YOLO11s @ 640 es el mejor detector plano: mAP50 **0.63**, **73 FPS**. YOLO11n 0.42 / 117 FPS; a 960 sube a 0.45 y mejora cajas pequeñas, no alcanza a small. YOLO26n no gana. Detector genérico + MobileNetV3: localizar es fácil y el recorte se clasifica al **98%** en GTSRB; recall end-to-end **0.95** en GTSDB (no es mAP). FP16 no acelera en Turing.
 
 **Límites (honestos)**
 No es un ADAS. No cubre el catálogo entero. El train principal es europeo Vienna-compatible, no un dataset masivo propio español. No hay Jetson ni Raspberry en este repo.

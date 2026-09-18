@@ -7,7 +7,12 @@ from roadsignai.io import dump_json, load_yaml
 from roadsignai.taxonomy import load_taxonomy
 
 
-def eval_detect(weights: Path, data_yaml: Path | None = None, split: str = "test") -> dict:
+def eval_detect(
+    weights: Path,
+    data_yaml: Path | None = None,
+    split: str = "test",
+    imgsz: int = 640,
+) -> dict:
     from ultralytics import YOLO
 
     taxonomy = load_taxonomy()
@@ -24,6 +29,7 @@ def eval_detect(weights: Path, data_yaml: Path | None = None, split: str = "test
     results = model.val(
         data=str(data_yaml),
         split=split,
+        imgsz=imgsz,
         plots=True,
         save_json=True,
         device=0 if _cuda() else "cpu",
@@ -31,6 +37,7 @@ def eval_detect(weights: Path, data_yaml: Path | None = None, split: str = "test
     metrics = {
         "weights": str(weights),
         "split": split,
+        "imgsz": imgsz,
         "precision": _metric(results, "mp"),
         "recall": _metric(results, "mr"),
         "mAP50": _metric(results, "map50"),

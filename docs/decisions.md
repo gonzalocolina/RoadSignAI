@@ -55,3 +55,10 @@ GTSRB: val = tracks cuyo id numérico es múltiplo de 5, para no mezclar el mism
 ## Hardware
 
 Único target real: **NVIDIA GeForce GTX 1650 Laptop (~4 GB)**. El tamaño de red se eligió pensando en un despliegue edge hipotético **no experimentado**.
+
+## Qué se midió (cierra las decisiones)
+
+- Capacidad: YOLO11s gana a nano (+0.21 mAP50) y sigue ≥25 FPS.
+- Familia: YOLO26n está en Ultralytics 8.4 y **no** supera a YOLO11n en GTSDB.
+- Resolución: 960 mejora AP small (0.331→0.407) y mAP50 (0.417→0.454); no alcanza a YOLO11s.
+- Arquitectura B: localizar es fácil (mAP50 0.974); el recorte se clasifica al 98% en GTSRB; recall e2e 0.95 (métrica distinta del mAP de 36 clases).

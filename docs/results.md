@@ -2,6 +2,21 @@
 
 Hardware de medida: **NVIDIA GeForce GTX 1650 Laptop, 3707 MiB visibles**. No es un ADAS. No hay placa edge.
 
+## Comparación (test GTSDB, 36 clases salvo nota)
+
+| experimento | mAP50 | mAP50-95 | AP small | FPS FP32 | tamaño |
+|---|---:|---:|---:|---:|---:|
+| YOLO11n @ 640 | 0.417 | 0.337 | 0.331 | **117** | 5.2 MB |
+| YOLO11s @ 640 | **0.626** | **0.501** | **0.493** | 73 | 18.3 MB |
+| YOLO26n @ 640 | 0.406 | 0.314 | 0.274 | 110 | 5.2 MB |
+| YOLO11n @ 960 | 0.454 | 0.368 | 0.407 | 81 | 5.3 MB |
+| YOLO11n genérico (1 clase) | 0.974* | 0.797* | 0.703* | 119 | 5.2 MB |
+| dos etapas (IoU≥0.5, no mAP) | recall e2e **0.951** | — | — | — | 5.2+6.1 MB |
+
+\*mAP de localización, no de código DGT. Clasificador GTSRB: **98.0%** test.
+
+Lectura: más capacidad (s) gana más que más resolución (960) o YOLO26n. 960 sí ayuda a cajas pequeñas (0.331→0.407). El detector plano de 36 clases se hunde en clases raras; localizar y clasificar el recorte no.
+
 ## Detector multiclass YOLO11n @ 640
 
 Entrenamiento: 80 epochs, early stopping (mejor epoch 60), AMP desactivado por Ultralytics en esta GPU. 2.6 M parámetros, 6.4 GFLOPs, 5.2 MB.
@@ -70,6 +85,19 @@ No es mAP COCO: matching greedy IoU≥0.5 sobre las 349 cajas DGT.
 
 Localizar + clasificar el crop gana al YOLO11n plano (mAP50 0.417) en esta métrica de “caja buena y código correcto”. El mAP multiclass sigue siendo la cifra comparable entre detectores de 36 clases; no se mezclan.
 
+## Ablation YOLO11n @ 960
+
+Batch 2, 60 epochs, mejor epoch 50. Misma red que el baseline, más píxeles.
+
+| split | Precision | Recall | mAP50 | mAP50-95 |
+|---|---:|---:|---:|---:|
+| val (100 img) | — | — | 0.586 | 0.463 |
+| **test @ 960** | **0.512** | **0.410** | **0.454** | **0.368** |
+
+AP COCO: small **0.407** (vs 0.331 @ 640) · medium 0.443 · large 0.800. **80.5 FPS** en la 1650.
+
++0.037 mAP50 y mejor AP small, a costa de ~31% de FPS. No alcanza a YOLO11s (0.626 / 73 FPS). En 4 GB, subir resolución ayuda menos que subir capacidad.
+
 ## Inferencia medida (640, batch 1, GTX 1650)
 
 | modelo | backend | FPS | latencia | VRAM | tamaño |
@@ -82,6 +110,7 @@ Localizar + clasificar el crop gana al YOLO11n plano (mAP50 0.417) en esta métr
 | YOLO26n | PyTorch FP32 | **109.5** | 9.1 ms | 55 MB | 5.2 MB |
 | YOLO26n | PyTorch FP16 | 59.9 | 16.7 ms | 44 MB | 5.2 MB |
 | YOLO11n genérico | PyTorch FP32 | **119.4** | 8.4 ms | 56 MB | 5.2 MB |
+| YOLO11n @ 960 | PyTorch FP32 | **80.5** | 12.4 ms | 74 MB | 5.3 MB |
 
 FP16 **no** acelera en esta 1650 Turing; los tensor cores son débiles y Ultralytics marca `half` como deprecado. ONNX Runtime GPU pidió CUDA 13 + cuDNN 9 incompatibles con el stack PyTorch cu124, así que el número ONNX es CPU. No se finge TensorRT.
 
@@ -89,6 +118,6 @@ Objetivo de producto (≥25 FPS a 640 con nano): **cumplido en PyTorch FP32** (1
 
 ## Artefactos
 
-- Pesos: `weights/yolo11n_mc_640.pt` / `.onnx`, `weights/yolo11s_mc_640.pt` / `.onnx`, `weights/yolo26n_mc_640.pt` / `.onnx`, `weights/yolo11n_generic_640.pt` / `.onnx`
+- Pesos: `weights/yolo11n_mc_640.pt` / `.onnx`, `weights/yolo11s_mc_640.pt` / `.onnx`, `weights/yolo26n_mc_640.pt` / `.onnx`, `weights/yolo11n_generic_640.pt` / `.onnx`, `weights/classifier_mnv3.pt`, `weights/yolo11n_mc_960.pt` / `.onnx`
 - Vídeo: `outputs/videos/gtsdb_test_sequence_pred.mp4` (secuencia de test GTSDB + ByteTrack)
 - Figuras: `outputs/figures/`
