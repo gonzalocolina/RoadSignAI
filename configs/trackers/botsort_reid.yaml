@@ -1,0 +1,16 @@
+tracker_type: botsort
+track_high_thresh: 0.25
+track_low_thresh: 0.1
+new_track_thresh: 0.25
+# 120 frames: a sign can leave the frame or be occluded for well over 1s.
+# The short default buffer expires the id before ReID can reattach it.
+track_buffer: 120
+match_thresh: 0.8
+fuse_score: true
+
+gmc_method: sparseOptFlow
+
+proximity_thresh: 0.5
+appearance_thresh: 0.8
+with_reid: true
+model: auto

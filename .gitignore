@@ -12,6 +12,8 @@ build/
 data/raw/
 data/processed/
 data/cache/
+data/backgrounds/*.jpg
+data/signs/svg/
 runs/
 outputs/videos/
 outputs/metrics/raw/

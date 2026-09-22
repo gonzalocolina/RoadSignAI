@@ -12,16 +12,23 @@ from roadsignai.infer.two_stage import TwoStageClassifier, crop_with_pad
 from roadsignai.taxonomy import load_taxonomy
 
 
+DEFAULT_TRACKER = REPO_ROOT / "configs" / "trackers" / "botsort_reid.yaml"
+
+
 def infer_video(
     source: Path,
     weights: Path,
     output: Path | None = None,
-    imgsz: int = 640,
-    conf: float = 0.25,
-    tracker: str = "bytetrack.yaml",
+    imgsz: int = 960,
+    conf: float = 0.20,
+    tracker: str | Path | None = None,
     classifier_weights: Path | None = None,
     max_frames: int | None = None,
     fp16: bool = False,
+    min_hits: int | None = None,
+    max_age: int | None = None,
+    min_track_seconds: float | None = None,
+    min_visibility_ratio: float | None = None,
 ) -> Path:
     from ultralytics import YOLO
     import torch
@@ -30,12 +37,24 @@ def infer_video(
     model = YOLO(str(weights))
     device = 0 if torch.cuda.is_available() else "cpu"
     clf = TwoStageClassifier(classifier_weights, device=device) if classifier_weights else None
-    smoother = TrackSmoother(taxonomy=taxonomy)
 
     cap = cv2.VideoCapture(str(source))
     if not cap.isOpened():
         raise FileNotFoundError(f"Cannot open video {source}")
     fps_in = cap.get(cv2.CAP_PROP_FPS) or 25.0
+    smoother_kwargs: dict = {
+        "taxonomy": taxonomy,
+        "fps": fps_in,
+        "min_hits": min_hits,
+        "max_age": max_age,
+        "min_conf": conf,
+    }
+    if min_track_seconds is not None:
+        smoother_kwargs["min_track_seconds"] = min_track_seconds
+    if min_visibility_ratio is not None:
+        smoother_kwargs["min_visibility_ratio"] = min_visibility_ratio
+    smoother = TrackSmoother(**smoother_kwargs)
+    tracker_cfg = str(tracker or DEFAULT_TRACKER)
     width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     output = output or (REPO_ROOT / "outputs" / "videos" / f"{source.stem}_pred.mp4")
@@ -57,7 +76,7 @@ def infer_video(
             "conf": conf,
             "device": device,
             "persist": True,
-            "tracker": tracker,
+            "tracker": tracker_cfg,
             "verbose": False,
         }
         if fp16 and device != "cpu":
@@ -88,7 +107,7 @@ def infer_video(
                         label=label,
                     )
                 )
-        dets = smoother.smooth(dets)
+        dets = smoother.update(dets, frame.shape)
         latency = time.perf_counter() - t0
         t_hist.append(latency)
         fps = 1.0 / (sum(t_hist[-30:]) / min(len(t_hist), 30))
@@ -104,7 +123,7 @@ def infer_video(
     return output
 
 
-def infer_image(source: Path, weights: Path, output: Path | None = None, imgsz: int = 640) -> Path:
+def infer_image(source: Path, weights: Path, output: Path | None = None, imgsz: int = 960) -> Path:
     from ultralytics import YOLO
     import torch
 

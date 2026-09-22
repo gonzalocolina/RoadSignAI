@@ -21,6 +21,7 @@ dependencies = [
   "matplotlib>=3.8",
   "onnx>=1.16",
   "onnxruntime-gpu>=1.18",
+  "cairosvg>=2.7",
 ]
 
 [project.optional-dependencies]

@@ -80,7 +80,7 @@ python -m roadsignai.cli export --weights runs/detect/yolo11n_mc_640/weights/bes
 python -m roadsignai.cli make-demo
 python -m roadsignai.cli infer-video \
   --source outputs/videos/gtsdb_test_sequence.mp4 \
-  --weights runs/detect/yolo11n_mc_640/weights/best.pt
+  --weights weights/yolo11s_mc_640.pt
 ```
 
 Pipeline completo de los 3–5 experimentos de v1:

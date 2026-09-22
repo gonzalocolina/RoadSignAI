@@ -98,6 +98,14 @@ def main(argv: list[str] | None = None) -> int:
         elif target == "all":
             download_gtsdb()
             download_gtsrb()
+        elif target == "signs":
+            from roadsignai.data.sign_svg import download_catalog
+
+            download_catalog()
+        elif target == "backgrounds":
+            from roadsignai.data.synthetic import download_road_backgrounds
+
+            download_road_backgrounds()
         else:
             raise SystemExit(f"Unknown dataset: {target}")
     return 0
