@@ -1,9 +1,10 @@
 version: "2025.1"
 catalog: "Catálogo oficial de señales de la circulación (RD 465/2025)"
-n_classes: 36
+n_classes: 37
 notes: >
-  v1 cubre 36 clases frecuentes, Vienna-compatibles, alineadas al catálogo DGT 2025.
+  v1 cubre 37 clases frecuentes, Vienna-compatibles, alineadas al catálogo DGT 2025.
   Las variantes numéricas de R-301 son clases distintas: el dígito es la tarea.
+  R-301 90 no está en GTSDB; entra porque es habitual en autovía española.
   No se cubre el catálogo completo. Códigos DGT 2025 (p. ej. adelantamiento prohibido
   es R-305, no el R-302 del catálogo anterior).
 
@@ -44,6 +45,7 @@ classes:
   - {id: 33, key: R-401,     code: R-401, panel: null, name_es: Paso obligatorio por la derecha, display: "R-401 — Paso obligatorio (derecha)", family: mandatory, gtsdb: 38}
   - {id: 34, key: R-403,     code: R-403, panel: null, name_es: Sentido giratorio obligatorio, display: "R-403 — Sentido giratorio obligatorio", family: mandatory, gtsdb: 40}
   - {id: 35, key: R-506,     code: R-506, panel: null, name_es: Fin de adelantamiento prohibido, display: "R-506 — Fin de adelantamiento prohibido", family: restriction_end, gtsdb: 41}
+  - {id: 36, key: R-301_90,  code: R-301, panel: "90",  name_es: Velocidad máxima 90,  display: "R-301 90 — Velocidad máxima", family: prohibitory, gtsdb: null}
 
 dropped_gtsdb:
   16: "vehículos >3.5 t prohibidos — poco frecuente en GTSDB; no entra en v1"

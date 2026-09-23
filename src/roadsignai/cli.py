@@ -37,6 +37,13 @@ def build_parser() -> argparse.ArgumentParser:
     aug.add_argument("--max-frames", type=int, default=None)
     aug.add_argument("--skip-mine", action="store_true")
 
+    hard = sub.add_parser(
+        "label-hard-cases",
+        help="Label dashcam failures (distant / R-301 90) without copying detector classes",
+    )
+    hard.add_argument("--source", default=None)
+    hard.add_argument("--stride", type=int, default=5)
+
     tr = sub.add_parser("train", help="Train a configured experiment")
     tr.add_argument("--exp", required=True, help="Experiment yaml name or path")
 
@@ -158,6 +165,20 @@ def main(argv: list[str] | None = None) -> int:
                 max_frames=args.max_frames,
             )
         synthesize_dataset(n_per_class=args.n_per_class)
+        print(write_augmented_yaml())
+        return 0
+    if args.cmd == "label-hard-cases":
+        from roadsignai.data.hard_cases import relabel_video_mine_90, write_hard_cases
+        from roadsignai.data.synthetic import synthesize_dataset, write_augmented_yaml
+
+        relabel_video_mine_90()
+        source = Path(args.source) if args.source else None
+        print(write_hard_cases(source=source, stride=args.stride))
+        synthesize_dataset(
+            only_keys=["R-301_90"],
+            wipe=False,
+            size_bins=((16, 36), (28, 64), (64, 140), (140, 220)),
+        )
         print(write_augmented_yaml())
         return 0
     if args.cmd == "train":

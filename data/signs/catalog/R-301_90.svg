@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="770" height="770" viewBox="0 0 770 770">
+  <circle cx="385" cy="385" r="380" fill="#E41408"/>
+  <circle cx="385" cy="385" r="278" fill="#FFFFFF"/>
+  <text x="385" y="478" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, sans-serif"
+        font-size="268" font-weight="700" fill="#161616">90</text>
+</svg>

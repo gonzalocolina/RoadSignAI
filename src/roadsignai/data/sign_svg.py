@@ -26,6 +26,7 @@ COMMONS_FILES: dict[str, str] = {
     "R-301_60": "Spain_traffic_signal_r301-60.svg",
     "R-301_70": "Spain_traffic_signal_r301-70.svg",
     "R-301_80": "Spain_traffic_signal_r301-80.svg",
+    "R-301_90": "Spain_traffic_signal_r301-90.svg",
     "R-501_80": "Spain_traffic_signal_R-501_(80).svg",
     "R-301_100": "Spain_traffic_signal_r301-100.svg",
     "R-301_120": "Spain_traffic_signal_r301-120.svg",

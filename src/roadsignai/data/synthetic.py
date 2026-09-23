@@ -297,11 +297,17 @@ def _cached_render(
     return rgba
 
 
-def _pick_side(rng: np.random.Generator, frame: np.ndarray, copy_i: int) -> int:
-    lo, hi = SIZE_BINS[copy_i % len(SIZE_BINS)]
+def _pick_side(
+    rng: np.random.Generator,
+    frame: np.ndarray,
+    copy_i: int,
+    bins: tuple[tuple[int, int], ...] | None = None,
+) -> int:
+    bins = bins or SIZE_BINS
+    lo, hi = bins[copy_i % len(bins)]
     cap = max(lo + 1, min(frame.shape[0], frame.shape[1]) // 3)
     hi = min(hi, cap)
-    lo = min(lo, hi - 1) if hi > lo else max(24, hi - 8)
+    lo = min(lo, hi - 1) if hi > lo else max(8, hi - 8)
     return int(rng.integers(lo, hi))
 
 
@@ -312,6 +318,9 @@ def synthesize_dataset(
     n_per_class: int = 200,
     seed: int = 42,
     taxonomy: Taxonomy | None = None,
+    only_keys: list[str] | None = None,
+    wipe: bool = True,
+    size_bins: tuple[tuple[int, int], ...] | None = None,
 ) -> Path:
     taxonomy = taxonomy or load_taxonomy()
     absent = missing_keys(taxonomy, svg_dir)
@@ -320,12 +329,13 @@ def synthesize_dataset(
     out_dir = out_dir or (REPO_ROOT / "data" / "processed" / "synthetic")
     image_dir = out_dir / "images" / "train"
     label_dir = out_dir / "labels" / "train"
-    if image_dir.exists():
-        for old in image_dir.glob("*"):
-            old.unlink()
-    if label_dir.exists():
-        for old in label_dir.glob("*"):
-            old.unlink()
+    if wipe:
+        if image_dir.exists():
+            for old in image_dir.glob("*"):
+                old.unlink()
+        if label_dir.exists():
+            for old in label_dir.glob("*"):
+                old.unlink()
     image_dir.mkdir(parents=True, exist_ok=True)
     label_dir.mkdir(parents=True, exist_ok=True)
 
@@ -333,7 +343,11 @@ def synthesize_dataset(
     rng = np.random.default_rng(seed)
     cache: dict[tuple[str, int], np.ndarray] = {}
     written = 0
+    bins = size_bins or SIZE_BINS
+    wanted = {key for key in only_keys} if only_keys else None
     for sign in taxonomy.classes:
+        if wanted is not None and sign.key not in wanted:
+            continue
         for copy_i in range(n_per_class):
             if backgrounds:
                 src = backgrounds[int(rng.integers(0, len(backgrounds)))]
@@ -344,7 +358,7 @@ def synthesize_dataset(
                 kept = []
             pasted = None
             for _ in range(8):
-                side = _pick_side(rng, canvas, copy_i)
+                side = _pick_side(rng, canvas, copy_i, bins)
                 pasted = paste_sign(canvas, _cached_render(sign, side, svg_dir, cache), rng)
                 if pasted is None:
                     continue
@@ -360,7 +374,7 @@ def synthesize_dataset(
                 other = taxonomy.classes[int(rng.integers(0, taxonomy.n_classes))]
                 extra = paste_sign(
                     canvas,
-                    _cached_render(other, _pick_side(rng, canvas, copy_i + 1), svg_dir, cache),
+                    _cached_render(other, _pick_side(rng, canvas, copy_i + 1, bins), svg_dir, cache),
                     rng,
                 )
                 if extra is not None and all(_iou(extra[1], item[1]) < 0.12 for item in labels):
@@ -392,8 +406,15 @@ def write_augmented_yaml(
     processed = REPO_ROOT / "data" / "processed"
     train = ["gtsdb_dgt/images/train", "synthetic/images/train"]
     val = ["gtsdb_dgt/images/val"]
-    if (processed / "video_mine" / "images" / "train").exists():
-        train.insert(1, "video_mine/images/train")
+    extra_train = (
+        ("hard_cases/images/train", processed / "hard_cases" / "images" / "train"),
+        ("video_mine/images/train", processed / "video_mine" / "images" / "train"),
+    )
+    for rel, path in extra_train:
+        if path.exists():
+            train.insert(1, rel)
+    if any((processed / "hard_cases" / "images" / "val").glob("*.jpg")):
+        val.append("hard_cases/images/val")
     if any((processed / "video_mine" / "images" / "val").glob("*.jpg")):
         val.append("video_mine/images/val")
     dump_yaml(

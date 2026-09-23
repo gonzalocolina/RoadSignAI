@@ -62,7 +62,7 @@ def test_synthesize_writes_yolo_labels(tmp_path: Path):
     assert len(images) == load_taxonomy().n_classes
     label = (out / "labels" / "train" / f"{images[0].stem}.txt").read_text(encoding="utf-8").strip()
     class_id, x, y, w, h = label.splitlines()[0].split()
-    assert 0 <= int(class_id) < 36
+    assert 0 <= int(class_id) < load_taxonomy().n_classes
     for value in (float(x), float(y), float(w), float(h)):
         assert 0 < value <= 1
 
@@ -80,3 +80,20 @@ def test_write_sample_roundtrip(tmp_path: Path):
     text = (tmp_path / "labels" / "a.txt").read_text(encoding="utf-8").strip()
     assert text.startswith("14 ")
     assert cv2.imread(str(tmp_path / "images" / "a.jpg")) is not None
+
+
+def test_red_circle_finder_keeps_white_disc_speed_limits():
+    from roadsignai.data.hard_cases import find_red_circles, identify_speed, _speed_templates
+    from roadsignai.data.sign_svg import render_sign
+
+    tax = load_taxonomy()
+    canvas = np.full((240, 320, 3), 40, dtype=np.uint8)
+    rgba = render_sign(tax.by_key("R-301_90"), 72)
+    bgr = cv2.cvtColor(rgba, cv2.COLOR_BGRA2BGR)
+    canvas[80:152, 120:192] = bgr
+    circles = find_red_circles(canvas)
+    assert len(circles) >= 1
+    x1, y1, x2, y2 = circles[0].xyxy
+    class_id, score = identify_speed(canvas[y1:y2, x1:x2], tax, _speed_templates(tax))
+    assert class_id == tax.by_key("R-301_90").id
+    assert score > 0.18

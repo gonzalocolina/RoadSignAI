@@ -20,7 +20,7 @@ class SignClass:
     name_es: str
     display: str
     family: str
-    gtsdb: int
+    gtsdb: int | None = None
 
 
 class Taxonomy:
@@ -37,7 +37,7 @@ class Taxonomy:
         }
         self._by_id = {c.id: c for c in self.classes}
         self._by_key = {c.key: c for c in self.classes}
-        self._gtsdb_to_id = {c.gtsdb: c.id for c in self.classes}
+        self._gtsdb_to_id = {c.gtsdb: c.id for c in self.classes if c.gtsdb is not None}
 
     @property
     def names(self) -> list[str]:

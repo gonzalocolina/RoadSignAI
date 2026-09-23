@@ -15,6 +15,13 @@ def test_taxonomy_has_25_to_40_classes():
     assert tax.n_classes == len(set(c.id for c in tax.classes))
 
 
+def test_taxonomy_includes_spanish_90():
+    tax = load_taxonomy()
+    assert tax.by_key("R-301_90").id == 36
+    assert tax.by_key("R-301_90").gtsdb is None
+    assert tax.map_gtsdb(5) == tax.by_key("R-301_80").id
+
+
 def test_display_names_are_spanish_with_code():
     tax = load_taxonomy()
     stop = tax.by_key("R-2")
