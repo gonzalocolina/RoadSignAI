@@ -47,6 +47,9 @@ def build_parser() -> argparse.ArgumentParser:
     tr = sub.add_parser("train", help="Train a configured experiment")
     tr.add_argument("--exp", required=True, help="Experiment yaml name or path")
 
+    tune = sub.add_parser("tune-gpu", help="One MIOpen NORMAL-find epoch so later ROCm runs train faster")
+    tune.add_argument("--exp", required=True, help="Experiment yaml name or path")
+
     ev = sub.add_parser("eval", help="Evaluate a detector checkpoint")
     ev.add_argument("--weights", required=True)
     ev.add_argument("--split", default="test")
@@ -117,6 +120,10 @@ def _exp_path(name: str) -> Path:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    from roadsignai.rocm import configure
+
+    for key, value in configure().items():  # before torch is imported
+        print(f"[rocm] {key}={value}")
     if args.cmd == "download":
         from roadsignai.data.download import main as download_main
 
@@ -194,6 +201,11 @@ def main(argv: list[str] | None = None) -> int:
             from roadsignai.training.detect import train_detect
 
             print(train_detect(exp))
+        return 0
+    if args.cmd == "tune-gpu":
+        from roadsignai.rocm import tune_miopen
+
+        print(tune_miopen(_exp_path(args.exp)))
         return 0
     if args.cmd == "eval":
         data = Path(args.data) if args.data else None

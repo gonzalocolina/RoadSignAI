@@ -79,6 +79,8 @@ python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_
 
 PyTorch ROCm expone la GPU por la API `torch.cuda`, así que `device: 0` en las configs no cambia. La iGPU usa memoria compartida (GTT): torch ve ~7 GiB.
 
+`roadsignai` ya fija el override y arranca los workers con `forkserver` por sí solo. Antes de entrenar un experimento por primera vez, `roadsignai tune-gpu --exp <exp>` (+16 % de velocidad). Mediciones, versión elegida y lo descartado: [`docs/rocm.md`](docs/rocm.md).
+
 ### NVIDIA / CUDA (GTX 1650, donde se hizo v1)
 
 ```bash
