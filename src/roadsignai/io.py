@@ -32,3 +32,27 @@ def dump_json(path: Path, data: Any) -> None:
 
 def repo_path(*parts: str) -> Path:
     return REPO_ROOT.joinpath(*parts)
+
+
+def resolve_data_yaml(data_yaml: Path | str) -> Path:
+    """Write `<name>.resolved.yaml` with an absolute `path` and return it.
+
+    Dataset yamls store `path` relative to the yaml so the repo can move.
+    Ultralytics resolves a relative `path` against the cwd or its global
+    datasets_dir instead, so every train/val call goes through this.
+    """
+    data_path = Path(data_yaml)
+    if not data_path.is_absolute():
+        data_path = REPO_ROOT / data_path
+    if not data_path.exists():
+        raise FileNotFoundError(
+            f"Dataset yaml missing: {data_path}. Run `roadsignai prepare` first."
+        )
+    data_cfg = load_yaml(data_path)
+    ds_root = Path(str(data_cfg["path"]))
+    if not ds_root.is_absolute():
+        ds_root = (data_path.parent / ds_root).resolve()
+    data_cfg["path"] = str(ds_root)
+    resolved = data_path.with_name(data_path.stem + ".resolved.yaml")
+    dump_yaml(resolved, data_cfg)
+    return resolved

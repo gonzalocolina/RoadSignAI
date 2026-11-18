@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from roadsignai import REPO_ROOT
-from roadsignai.io import dump_json, load_yaml
+from roadsignai.io import dump_json, load_yaml, resolve_data_yaml
 from roadsignai.taxonomy import load_taxonomy
 
 
@@ -27,7 +27,7 @@ def eval_detect(
         pass
     model = YOLO(str(weights))
     results = model.val(
-        data=str(data_yaml),
+        data=str(resolve_data_yaml(data_yaml)),
         split=split,
         imgsz=imgsz,
         plots=True,

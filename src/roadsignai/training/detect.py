@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from roadsignai import REPO_ROOT
-from roadsignai.io import dump_json, dump_yaml, load_yaml
+from roadsignai.io import dump_json, load_yaml, resolve_data_yaml
 
 
 def _resolve_model(cfg: dict[str, Any]) -> str:
@@ -19,21 +19,7 @@ def train_detect(exp_path: Path) -> Path:
     from ultralytics import YOLO
 
     cfg = load_yaml(exp_path)
-    data = cfg["data"]
-    data_path = Path(data)
-    if not data_path.is_absolute():
-        data_path = REPO_ROOT / data_path
-    if not data_path.exists():
-        raise FileNotFoundError(
-            f"Dataset yaml missing: {data_path}. Run `roadsignai prepare` first."
-        )
-    data_cfg = load_yaml(data_path)
-    ds_root = Path(str(data_cfg["path"]))
-    if not ds_root.is_absolute():
-        ds_root = (data_path.parent / ds_root).resolve()
-    data_cfg["path"] = str(ds_root)
-    resolved = data_path.with_name(data_path.stem + ".resolved.yaml")
-    dump_yaml(resolved, data_cfg)
+    resolved = resolve_data_yaml(cfg["data"])
     try:
         from ultralytics import settings as yolo_settings
 

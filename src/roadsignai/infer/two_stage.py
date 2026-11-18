@@ -1,25 +1,26 @@
 from __future__ import annotations
 
-import time
 from pathlib import Path
 
 import cv2
 import numpy as np
-import torch
-from torchvision import transforms
 
-from roadsignai.infer.overlay import OverlayDet, draw_detections
-from roadsignai.infer.tracking import TrackSmoother
 from roadsignai.taxonomy import load_taxonomy
-from roadsignai.training.classify import build_model
 
 
 class TwoStageClassifier:
     def __init__(self, weights: Path, device: str | int = 0) -> None:
+        # torch is imported here so `crop_with_pad` stays usable without it.
+        import torch
+        from torchvision import transforms
+
+        from roadsignai.training.classify import build_model, head_size
+
+        self._torch = torch
         self.taxonomy = load_taxonomy()
         self.device = torch.device("cuda" if torch.cuda.is_available() and str(device) != "cpu" else "cpu")
-        self.model = build_model(self.taxonomy.n_classes, pretrained=False)
         ckpt = torch.load(weights, map_location=self.device, weights_only=False)
+        self.model = build_model(head_size(ckpt["state_dict"]), pretrained=False)
         self.model.load_state_dict(ckpt["state_dict"])
         self.model.to(self.device).eval()
         self.tf = transforms.Compose(
@@ -34,9 +35,9 @@ class TwoStageClassifier:
     def predict_crop(self, bgr: np.ndarray) -> tuple[int, float]:
         rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
         tensor = self.tf(rgb).unsqueeze(0).to(self.device)
-        with torch.no_grad():
+        with self._torch.no_grad():
             logits = self.model(tensor)
-            prob = torch.softmax(logits, dim=1)[0]
+            prob = self._torch.softmax(logits, dim=1)[0]
             conf, idx = prob.max(0)
         return int(idx.item()), float(conf.item())
 
