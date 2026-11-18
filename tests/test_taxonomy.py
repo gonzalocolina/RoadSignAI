@@ -86,3 +86,35 @@ def test_overlay_draws_without_crash():
     out = draw_detections(frame, dets, fps=25.0)
     assert out.shape == frame.shape
     assert out.sum() > 0
+
+
+def test_resolve_data_yaml_makes_path_absolute(tmp_path: Path):
+    from roadsignai.io import dump_yaml, load_yaml, resolve_data_yaml
+
+    (tmp_path / "data" / "ds").mkdir(parents=True)
+    yaml_path = tmp_path / "configs" / "ds.yaml"
+    dump_yaml(yaml_path, {"path": "../data/ds", "train": "images/train", "names": {0: "a"}})
+    resolved = resolve_data_yaml(yaml_path)
+    assert resolved.name == "ds.resolved.yaml"
+    assert Path(load_yaml(resolved)["path"]) == (tmp_path / "data" / "ds").resolve()
+
+
+def test_v1_classifier_checkpoint_loads_with_newer_taxonomy():
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("torchvision")
+    from roadsignai.training.classify import build_model, head_size
+
+    v1 = build_model(36, pretrained=False).state_dict()
+    assert head_size(v1) == 36
+    assert load_taxonomy().n_classes > 36
+    model = build_model(head_size(v1), pretrained=False)
+    model.load_state_dict(v1)
+    assert model(torch.zeros(1, 3, 64, 64)).shape == (1, 36)
+
+
+def test_device_suffix_keeps_reference_gpu_filenames():
+    from roadsignai.hw import device_suffix
+
+    assert device_suffix("GTX 1650") == ""
+    assert device_suffix("AMD Radeon Graphics (ROCm)") == "_amd-radeon-graphics-rocm"
+    assert device_suffix("CPU") == "_cpu"

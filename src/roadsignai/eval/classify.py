@@ -9,7 +9,7 @@ from torchvision import datasets, transforms
 from roadsignai import REPO_ROOT
 from roadsignai.io import dump_json
 from roadsignai.taxonomy import load_taxonomy
-from roadsignai.training.classify import build_model
+from roadsignai.training.classify import build_model, head_size
 
 
 def eval_classifier(weights: Path, data_root: Path | None = None, split: str = "test") -> dict:
@@ -21,7 +21,7 @@ def eval_classifier(weights: Path, data_root: Path | None = None, split: str = "
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     ckpt = torch.load(weights, map_location=device, weights_only=False)
-    model = build_model(taxonomy.n_classes, pretrained=False)
+    model = build_model(head_size(ckpt["state_dict"]), pretrained=False)
     model.load_state_dict(ckpt["state_dict"])
     model.to(device).eval()
 

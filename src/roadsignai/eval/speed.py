@@ -81,18 +81,22 @@ def measure_detector(
 
     mean = float(np.mean(times))
     fps = 1.0 / mean if mean > 0 else 0.0
+    from roadsignai.hw import device_label, device_suffix
+
+    label = device_label()
     report = {
         "weights": str(weights),
         "backend": backend,
         "fp16": fp16,
         "imgsz": imgsz,
-        "device": "GTX 1650 Laptop" if _cuda_available() else "CPU",
+        "device": label,
         "n_iters": n_iters,
         "latency_ms": round(mean * 1000, 2),
         "fps": round(fps, 2),
         "vram_mb": round(vram_mb, 1) if vram_mb is not None else None,
         "model_size_mb": round(weights.stat().st_size / (1024**2), 2) if weights.exists() else None,
     }
-    stem = weights.stem + ("_fp16" if fp16 else "") + f"_{backend}_{imgsz}"
+    # Other GPUs get a suffix so they never overwrite the published GTX 1650 numbers.
+    stem = weights.stem + ("_fp16" if fp16 else "") + f"_{backend}_{imgsz}" + device_suffix(label)
     dump_json(REPO_ROOT / "outputs" / "metrics" / f"speed_{stem}.json", report)
     return report

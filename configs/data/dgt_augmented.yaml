@@ -1,4 +1,4 @@
-path: data/processed
+path: ../../data/processed
 train:
 - gtsdb_dgt/images/train
 - video_mine/images/train
@@ -6,8 +6,6 @@ train:
 - synthetic/images/train
 val:
 - gtsdb_dgt/images/val
-- hard_cases/images/val
-- video_mine/images/val
 test: gtsdb_dgt/images/test
 names:
   0: R-301_20

@@ -6,6 +6,7 @@ from pathlib import Path
 import cv2
 
 from roadsignai import REPO_ROOT
+from roadsignai.hw import device_label
 from roadsignai.infer.overlay import OverlayDet, draw_detections
 from roadsignai.infer.tracking import TrackSmoother
 from roadsignai.infer.two_stage import TwoStageClassifier, crop_with_pad
@@ -63,7 +64,7 @@ def infer_video(
         str(output), cv2.VideoWriter_fourcc(*"mp4v"), fps_in, (width, height)
     )
 
-    subtitle = "GTX 1650 Laptop · no ADAS"
+    subtitle = f"{device_label()} · no ADAS"
     n = 0
     t_hist: list[float] = []
     while True:
@@ -149,7 +150,7 @@ def infer_image(source: Path, weights: Path, output: Path | None = None, imgsz: 
                     conf=float(score),
                 )
             )
-    vis = draw_detections(frame, dets, taxonomy=taxonomy, subtitle="GTX 1650 Laptop")
+    vis = draw_detections(frame, dets, taxonomy=taxonomy, subtitle=device_label())
     output = output or (REPO_ROOT / "outputs" / "figures" / f"{source.stem}_pred.jpg")
     output.parent.mkdir(parents=True, exist_ok=True)
     cv2.imwrite(str(output), vis)

@@ -20,6 +20,7 @@ dependencies = [
   "tqdm>=4.66",
   "matplotlib>=3.8",
   "onnx>=1.16",
+  "onnxslim>=0.1.82",
   "onnxruntime-gpu>=1.18",
   "cairosvg>=2.7",
 ]

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -405,22 +406,22 @@ def write_augmented_yaml(
     yaml_path = yaml_path or (REPO_ROOT / "configs" / "data" / "dgt_augmented.yaml")
     processed = REPO_ROOT / "data" / "processed"
     train = ["gtsdb_dgt/images/train", "synthetic/images/train"]
+    # Validation is hand-labelled GTSDB only. video_mine labels come from the
+    # detector itself and hard_cases from template matching: putting them in
+    # val would make early stopping reward agreeing with those labels.
     val = ["gtsdb_dgt/images/val"]
     extra_train = (
         ("hard_cases/images/train", processed / "hard_cases" / "images" / "train"),
         ("video_mine/images/train", processed / "video_mine" / "images" / "train"),
     )
     for rel, path in extra_train:
-        if path.exists():
+        if path.exists() and any(path.glob("*.jpg")):
             train.insert(1, rel)
-    if any((processed / "hard_cases" / "images" / "val").glob("*.jpg")):
-        val.append("hard_cases/images/val")
-    if any((processed / "video_mine" / "images" / "val").glob("*.jpg")):
-        val.append("video_mine/images/val")
+    rel_root = Path(os.path.relpath(processed.resolve(), yaml_path.parent.resolve()))
     dump_yaml(
         yaml_path,
         {
-            "path": str(processed),
+            "path": str(rel_root).replace("\\", "/"),
             "train": train,
             "val": val,
             "test": "gtsdb_dgt/images/test",

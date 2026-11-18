@@ -89,7 +89,7 @@ def build_parser() -> argparse.ArgumentParser:
     ex.add_argument("--imgsz", type=int, default=640)
     ex.add_argument("--half", action="store_true")
 
-    sp = sub.add_parser("bench", help="Measure FPS / latency / VRAM on GTX 1650")
+    sp = sub.add_parser("bench", help="Measure FPS / latency / VRAM on the current GPU")
     sp.add_argument("--weights", required=True)
     sp.add_argument("--imgsz", type=int, default=640)
     sp.add_argument("--fp16", action="store_true")

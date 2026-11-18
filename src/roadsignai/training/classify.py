@@ -30,6 +30,16 @@ def build_model(n_classes: int, pretrained: bool = True) -> nn.Module:
     return model
 
 
+def head_size(state_dict: dict) -> int:
+    """Number of outputs a saved classifier was trained with.
+
+    Output i is taxonomy id i. Ids are append-only, so a checkpoint trained
+    before a class was added (v1: 36, without R-301 90) still loads; it just
+    never predicts the newer ids.
+    """
+    return int(state_dict["classifier.3.weight"].shape[0])
+
+
 def train_classifier(exp_path: Path) -> Path:
     cfg = load_yaml(exp_path)
     taxonomy = load_taxonomy()
