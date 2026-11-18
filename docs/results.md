@@ -116,6 +116,27 @@ FP16 **no** acelera en esta 1650 Turing; los tensor cores son débiles y Ultraly
 
 Objetivo de producto (≥25 FPS a 640 con nano): **cumplido en PyTorch FP32** (117 FPS nano, 73 FPS small; el pipeline de vídeo con tracking/overlay es más lento y se reporta en el demo). YOLO11s en FP16 baja a 23 FPS: en esta GPU hay que quedarse en FP32.
 
+## Verificación en ROCm (Radeon 680M)
+
+Comprobación de que el código y los pesos v1 funcionan igual en el entorno actual: **AMD Radeon 680M integrada** (Ryzen, RDNA2 gfx1035 presentada como gfx1030), PyTorch 2.14.1 + ROCm 7.2, Ultralytics 8.4. No se ha reentrenado nada.
+
+| prueba | resultado |
+|---|---|
+| `yolo11s_mc_640.pt` en test GTSDB | mAP50 **0.626**, mAP50-95 **0.501**, idéntico a la 1650 |
+| clasificador v1 (36 salidas) con la taxonomía de 37 | carga y clasifica (0.989 en 94 recortes GT de test) |
+| vídeo con BoT-SORT + overlay | OK, ~16 FPS de extremo a extremo con YOLO11s |
+| export ONNX opset 12 | OK, 10.1 MB (nano) |
+| generador sintético | OK |
+
+Velocidad (`roadsignai bench`, 640, batch 1; ficheros `speed_*_amd-radeon-graphics-rocm.json`):
+
+| modelo | FP32 | FP16 |
+|---|---:|---:|
+| YOLO11n | 77 FPS | **98 FPS** |
+| YOLO11s | 36 FPS | **52 FPS** |
+
+Al revés que en la 1650, en RDNA2 FP16 **sí** acelera (~1.3–1.4×). La primera pasada es varias veces más lenta porque MIOpen compila kernels; luego quedan en caché. Para entrenar, la iGPU da ~0.5 TFLOPS FP32 / ~1.2 FP16 en matmul: bastante menos que la 1650, así que conviene AMP y paciencia.
+
 ## Artefactos
 
 - Pesos: `weights/yolo11n_mc_640.pt` / `.onnx`, `weights/yolo11s_mc_640.pt` / `.onnx`, `weights/yolo26n_mc_640.pt` / `.onnx`, `weights/yolo11n_generic_640.pt` / `.onnx`, `weights/classifier_mnv3.pt`, `weights/yolo11n_mc_960.pt` / `.onnx`

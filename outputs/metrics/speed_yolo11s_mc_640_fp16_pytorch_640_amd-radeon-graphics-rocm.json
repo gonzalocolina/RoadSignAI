@@ -1,0 +1,12 @@
+{
+  "weights": "weights/yolo11s_mc_640.pt",
+  "backend": "pytorch",
+  "fp16": true,
+  "imgsz": 640,
+  "device": "AMD Radeon Graphics (ROCm)",
+  "n_iters": 50,
+  "latency_ms": 19.09,
+  "fps": 52.39,
+  "vram_mb": 67.1,
+  "model_size_mb": 18.29
+}

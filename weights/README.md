@@ -1,6 +1,6 @@
 # Pesos
 
-Los `.pt` / `.onnx` de v1 se versionan aquí cuando caben en GitHub (~5–10 MB).
+Los `.pt` / `.onnx` de v1 se versionan aquí. Son de **36 clases**: se entrenaron antes de añadir R-301 90 (id 36), así que nunca predicen ese id; los ids 0–35 coinciden con la taxonomía actual cuando caben en GitHub (~5–10 MB).
 
 | archivo | qué |
 |---|---|

@@ -18,10 +18,29 @@ python -m roadsignai.cli prepare
 
 Genera:
 
-- `data/processed/gtsdb_dgt` — 36 clases DGT, YOLO
+- `data/processed/gtsdb_dgt` — 37 clases DGT, YOLO (GTSDB no tiene R-301 90)
 - `data/processed/gtsdb_generic` — una clase `traffic_sign`
 - `data/processed/gtsrb_dgt` — ImageFolder por clave DGT
 - `configs/data/gtsdb_dgt.yaml` y `gtsdb_generic.yaml`
+
+## Datos aumentados (después de v1)
+
+Tres fuentes extra, solo para **train**. Se combinan en `configs/data/dgt_augmented.yaml` (experimento `yolo11s_mc_aug`).
+
+| fuente | carpeta | cómo se etiqueta | comando |
+|---|---|---|---|
+| sintéticas | `data/processed/synthetic` | pictograma DGT de Commons pegado sobre fondos GTSDB-train y fotos de carretera, con perspectiva, tinte de escena, sombra, blur y ruido; caja exacta por construcción | `roadsignai synthesize --n-per-class 200` |
+| vídeo minado | `data/processed/video_mine` | **pseudo-etiquetas** del detector, solo si el clasificador coincide y el track sobrevive al filtro temporal | `roadsignai mine-videos --source <mp4>` |
+| *hard cases* | `data/processed/hard_cases` | fallos del detector en dashcam: buscador de círculos rojos + plantillas para límites de velocidad (incluido R-301 90 lejano); los R-401 fantasma quedan como negativos | `roadsignai label-hard-cases --source <mp4>` |
+
+Reglas:
+
+- **Validación = solo GTSDB val etiquetado a mano.** Las pseudo-etiquetas y las plantillas no entran en val: si entraran, el early stopping premiaría parecerse a esas etiquetas, no acertar.
+- **Test = solo GTSDB test oficial**, igual que en v1, para que la comparación sea 1:1.
+- Las sintéticas usan como fondo **solo GTSDB-train** (nunca val/test), conservando sus cajas reales.
+- Los vídeos de dashcam son grabaciones propias y no están en el repo. Sin ellos, `dgt_augmented.yaml` se queda en GTSDB + sintéticas.
+
+Licencias de los pictogramas y de los fondos: [`CREDITS.md`](../CREDITS.md).
 
 ## Splits GTSDB
 

@@ -1,6 +1,6 @@
 # Taxonomía DGT 2025 (v1)
 
-Lista operativa de las 36 clases. Fuente normativa: Real Decreto 465/2025, Catálogo oficial de señales de la circulación. Los pictogramas de train proceden de GTSDB/GTSRB (Vienna Convention) mapeados a estos códigos.
+Lista operativa de las 37 clases. Fuente normativa: Real Decreto 465/2025, Catálogo oficial de señales de la circulación. Los pictogramas de train proceden de GTSDB/GTSRB (Vienna Convention) mapeados a estos códigos.
 
 | id | clave | código | nombre en español | familia | id GTSDB |
 |---:|---|---|---|---|---:|
@@ -40,6 +40,9 @@ Lista operativa de las 36 clases. Fuente normativa: Real Decreto 465/2025, Catá
 | 33 | R-401 | R-401 | Paso obligatorio por la derecha | mandatory | 38 |
 | 34 | R-403 | R-403 | Sentido giratorio obligatorio | mandatory | 40 |
 | 35 | R-506 | R-506 | Fin de adelantamiento prohibido | restriction_end | 41 |
+| 36 | R-301_90 | R-301 | Velocidad máxima 90 | prohibitory | — |
+
+R-301 90 (id 36) no existe en GTSDB/GTSRB; se añadió después de v1 porque es habitual en vía española y el detector lo leía como 80. Solo hay ejemplos sintéticos y de dashcam. Va al final de la lista para que los ids 0–35 de los pesos v1 sigan siendo válidos.
 
 Etiqueta en overlay: `R-301 50 — Velocidad máxima`.
 

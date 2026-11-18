@@ -4,13 +4,13 @@ Detector de señales de tráfico **alineado al catálogo DGT 2025**. Entrada: v�
 
 **No es un ADAS.** Es un proyecto de percepción / Computer Vision para portfolio.
 
-Entrenamiento e inferencia se miden en una **NVIDIA GeForce GTX 1650 Laptop (~4 GB)**. El tamaño de red (YOLO nano/small) se eligió pensando en un hipotético despliegue edge **no validado**: no hay Jetson, Raspberry Pi ni Hailo en este trabajo.
+Los resultados v1 se entrenaron y midieron en una **NVIDIA GeForce GTX 1650 Laptop (~4 GB)**. El entorno actual es una **AMD Radeon 680M integrada con ROCm**; en ella se ha verificado que los pesos v1 dan exactamente las mismas métricas (ver [`docs/results.md`](docs/results.md#verificación-en-rocm-radeon-680m)). El tamaño de red (YOLO nano/small) se eligió pensando en un hipotético despliegue edge **no validado**: no hay Jetson, Raspberry Pi ni Hailo en este trabajo.
 
 ## Historia técnica
 
 ```text
 Dataset español incompleto
-    → taxonomía DGT 2025 (36 clases)
+    → taxonomía DGT 2025 (36 clases en v1, 37 con R-301 90)
     → mapeo GTSDB / GTSRB → códigos 2025
     → detector multiclass vs detector + clasificador
     → YOLO11n / YOLO11s / YOLO26n
@@ -28,15 +28,15 @@ Métricas y comparación: [`docs/results.md`](docs/results.md) y [`outputs/metri
 
 **Medido en GTX 1650, test GTSDB:** YOLO11s @ 640 es el mejor detector plano (**mAP50 0.626**, 73 FPS). YOLO11n 0.417 / 117 FPS; @ 960 sube a 0.454 / 81 FPS (mejor en cajas pequeñas). YOLO26n no gana. Dos etapas: recall **0.95**.
 
-## Taxonomía (36 clases)
+## Taxonomía (37 clases)
 
-No se cubre el catálogo entero. v1 se centra en señales frecuentes Vienna-compatibles con códigos **DGT 2025** (p. ej. adelantamiento prohibido = **R-305**, no el R-302 del catálogo anterior).
+Los pesos v1 son de 36 clases; R-301 90 (id 36) se añadió después porque GTSDB no lo tiene y en vía española es común. No se cubre el catálogo entero. v1 se centra en señales frecuentes Vienna-compatibles con códigos **DGT 2025** (p. ej. adelantamiento prohibido = **R-305**, no el R-302 del catálogo anterior).
 
 Lista completa: [`docs/taxonomy.md`](docs/taxonomy.md) y [`configs/taxonomy.yaml`](configs/taxonomy.yaml).
 
 ## Datasets
 
-Las imágenes **no** están en Git. Procedimiento: [`docs/datasets.md`](docs/datasets.md).
+Las imágenes **no** están en Git. Procedimiento: [`docs/datasets.md`](docs/datasets.md). Licencias de pictogramas, fondos y modelos base: [`CREDITS.md`](CREDITS.md).
 
 | fuente | papel | licencia / nota |
 |---|---|---|
@@ -58,14 +58,34 @@ No se entrena una CNN desde cero: fine-tuning de detectores YOLO existentes.
 ## Requisitos
 
 - Python 3.10+
-- GPU: GTX 1650 Laptop 4 GB (CPU solo para pruebas unitarias)
-- ~8 GB de disco para GTSDB + GTSRB procesados
+- GPU NVIDIA (CUDA) o AMD (ROCm). Los tests unitarios corren sin torch.
+- ~8 GB de disco para GTSDB + GTSRB procesados (+ ~9 GB el venv con ROCm)
+
+### AMD / ROCm (Radeon 680M, entorno actual)
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+# La rueda ROCm ocupa varios GB: si /tmp es tmpfs, descomprime en disco.
+TMPDIR=$HOME/.cache/pip-tmp pip install torch torchvision --index-url https://download.pytorch.org/whl/rocm7.2
+pip install -e ".[dev]"
+
+# El usuario debe estar en el grupo `render` (acceso a /dev/kfd).
+# Sin reiniciar sesión tras `usermod -aG render $USER`, usar `sg render -c "..."`.
+# La 680M (gfx1035) no está en la lista oficial: se presenta como gfx1030.
+export HSA_OVERRIDE_GFX_VERSION=10.3.0
+python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"
+```
+
+PyTorch ROCm expone la GPU por la API `torch.cuda`, así que `device: 0` en las configs no cambia. La iGPU usa memoria compartida (GTT): torch ve ~7 GiB.
+
+### NVIDIA / CUDA (GTX 1650, donde se hizo v1)
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
-pip install -e .
+pip install -e ".[dev]"
 ```
 
 ## Reproducir (subset = GTSDB)
@@ -99,6 +119,17 @@ bash scripts/run_v1.sh
 | `yolo11n_generic_640` + `classifier_mnv3` | detector `traffic_sign` + MobileNetV3-Small |
 | `yolo11n_mc_960` | ablation de resolución (batch 2, 4 GB) |
 
+### Después de v1 (pendiente de entrenar)
+
+| id | qué |
+|---|---|
+| `yolo11s_mc_aug` | YOLO11s con GTSDB + señales DGT sintéticas (+ vídeo minado y *hard cases* si están las grabaciones). Val y test = solo GTSDB. Ver [`docs/datasets.md`](docs/datasets.md#datos-aumentados-después-de-v1). |
+
+```bash
+python -m roadsignai.cli synthesize --n-per-class 200   # regenera también dgt_augmented.yaml
+python -m roadsignai.cli train --exp yolo11s_mc_aug
+```
+
 ## Estructura
 
 ```text
@@ -113,7 +144,8 @@ tests/       taxonomía, splits, overlay
 
 - Train principal europeo (pictogramas compatibles), no un dataset masivo propio español.
 - Señales lejanas a 640 px: fallo esperado.
-- 36 clases, no el catálogo DGT completo.
+- 37 clases, no el catálogo DGT completo.
 - Sin mediciones en hardware embebido.
+- R-301 90 solo tiene ejemplos sintéticos/dashcam; los pesos v1 no lo predicen.
 
 v2 razonable: grabar carretera española, reintentar Ceit-TSR, más clases, INT8 solo si se calibra en esta GPU.
