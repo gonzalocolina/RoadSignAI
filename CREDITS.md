@@ -6,7 +6,7 @@ El código del repo es MIT (`LICENSE`). Estos recursos **no** son del autor del 
 
 SVG originales de Wikimedia Commons, descargados por `roadsignai.data.sign_svg.download_catalog` (no hay PNG ni dibujos propios). Licencias consultadas en la API de Commons el 2026-11-18. Se usan para generar imágenes sintéticas de entrenamiento (`roadsignai.cli synthesize`). `{clave}.svg` es la primera variante y `{clave}.v2.svg` la segunda: conviven en carretera española diseños de distintos años.
 
-35 son dominio público. Las 9 CC BY-SA exigen atribución (esta tabla), y una obra derivada *de la ilustración en sí* debe compartirse con la misma licencia.
+36 son dominio público. Las 9 CC BY-SA exigen atribución (esta tabla), y una obra derivada *de la ilustración en sí* debe compartirse con la misma licencia.
 
 | clase | fichero local | original en Commons | licencia | autor |
 |---|---|---|---|---|
@@ -16,6 +16,7 @@ SVG originales de Wikimedia Commons, descargados por `roadsignai.data.sign_svg.d
 | R-301_60 | `R-301_60.svg` | [Spain_traffic_signal_r301-60.svg](https://commons.wikimedia.org/wiki/File:Spain_traffic_signal_r301-60.svg) | Public domain | Majafego |
 | R-301_70 | `R-301_70.svg` | [Spain_traffic_signal_r301-70.svg](https://commons.wikimedia.org/wiki/File:Spain_traffic_signal_r301-70.svg) | Public domain | Majafego |
 | R-301_80 | `R-301_80.svg` | [Spain_traffic_signal_r301-80.svg](https://commons.wikimedia.org/wiki/File:Spain_traffic_signal_r301-80.svg) | Public domain | Majafego |
+| R-301_40 | `R-301_40.svg` | [Spain_traffic_signal_r301-40.svg](https://commons.wikimedia.org/wiki/File:Spain_traffic_signal_r301-40.svg) | Public domain | Majafego |
 | R-301_90 | `R-301_90.svg` | [Spain_traffic_signal_r301-90.svg](https://commons.wikimedia.org/wiki/File:Spain_traffic_signal_r301-90.svg) | Public domain | Majafego |
 | R-501_80 | `R-501_80.svg` | [Spain_traffic_signal_R-501_(80).svg](https://commons.wikimedia.org/wiki/File:Spain_traffic_signal_R-501_(80).svg) | Public domain | Ministerio de Transportes, Movilidad y Agenda Urbana |
 | R-301_100 | `R-301_100.svg` | [Spain_traffic_signal_r301-100.svg](https://commons.wikimedia.org/wiki/File:Spain_traffic_signal_r301-100.svg) | Public domain | Majafego |
@@ -71,6 +72,8 @@ Fotos de [Unsplash](https://unsplash.com) bajo la [Unsplash License](https://uns
 GTSDB y GTSRB (INI, Ruhr-Universität Bochum) se usan como benchmarks académicos; las imágenes no están en Git. Citas y procedimiento en [`docs/datasets.md`](docs/datasets.md).
 
 **DFG Traffic Sign Dataset** (ViCoS, Universidad de Liubliana; imágenes de DFG Consulting d.o.o.), [vicos.si/resources/dfg](https://www.vicos.si/resources/dfg/), licencia **CC BY-NC-SA 4.0**. Es opcional (`download dfg`, `prepare --dfg`) y va en su propio yaml (`dgt_augmented_dfg.yaml`). Cualquier modelo entrenado con él es uso **no comercial** y, si se publica, debe atribuir a DFG/ViCoS y compartirse bajo la misma licencia. Cita: D. Tabernik y D. Skočaj, *Deep Learning for Large-Scale Traffic-Sign Detection and Recognition*, IEEE T-ITS, 2019, doi:10.1109/TITS.2019.2913588.
+
+**GRAM Traffic Signs UAH Dataset** (Universidad de Alcalá), [gram.web.uah.es/research.html](https://gram.web.uah.es/research.html). 615 fotos de carreteras y calles españolas publicadas **sin cajas**; las etiquetas de `configs/data/uah_labels.json` las hizo este proyecto. La página no indica licencia: se usa como dato académico y se cita S. Maldonado Bascón et al., *Road-sign detection and recognition based on support vector machines*, IEEE T-ITS 2007. Las imágenes no se redistribuyen; `download uah` las baja del servidor de la UAH.
 
 ## Modelos base
 

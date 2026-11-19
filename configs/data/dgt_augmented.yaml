@@ -1,6 +1,7 @@
 path: ../../data/processed
 train:
 - gtsdb_dgt/images/train
+- uah_dgt/images/train
 - synthetic/images/train
 val:
 - gtsdb_dgt/images/val
@@ -43,4 +44,5 @@ names:
   34: R-402
   35: R-502
   36: R-301_90
-nc: 37
+  37: R-301_40
+nc: 38

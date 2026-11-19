@@ -1,6 +1,6 @@
 # Taxonomía DGT 2025 (v1)
 
-Lista operativa de las 37 clases. Fuente normativa: Real Decreto 465/2025, Catálogo oficial de señales de la circulación. Los pictogramas de train proceden de GTSDB/GTSRB (Vienna Convention) mapeados a estos códigos.
+Lista operativa de las 38 clases. Fuente normativa: Real Decreto 465/2025, Catálogo oficial de señales de la circulación. Los pictogramas de train proceden de GTSDB/GTSRB (Vienna Convention) mapeados a estos códigos.
 
 | id | clave | código | nombre en español | familia | id GTSDB |
 |---:|---|---|---|---|---:|
@@ -41,8 +41,11 @@ Lista operativa de las 37 clases. Fuente normativa: Real Decreto 465/2025, Catá
 | 34 | R-402 | R-402 | Sentido obligatorio en glorieta | mandatory | 40 |
 | 35 | R-502 | R-502 | Fin de la prohibición de adelantamiento | restriction_end | 41 |
 | 36 | R-301_90 | R-301 | Velocidad máxima 90 | prohibitory | — |
+| 37 | R-301_40 | R-301 | Velocidad máxima 40 | prohibitory | — |
 
 R-301 90 (id 36) no existe en GTSDB/GTSRB; se añadió después de v1 porque es habitual en vía española y el detector lo leía como 80. Solo hay ejemplos sintéticos y de dashcam. Va al final de la lista para que los ids 0–35 de los pesos v1 sigan siendo válidos.
+
+R-301 40 (id 37) se añadió el 2026-11-19: es la señal más repetida en las fotos españolas de la UAH (37) y DFG trae 179. GTSDB no la tiene. Antes se borraba de DFG como «parecida a una nuestra».
 
 ### Códigos corregidos (2026-11-18)
 

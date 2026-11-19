@@ -118,6 +118,10 @@ def main(argv: list[str] | None = None) -> int:
             download_dorie()
         elif target == "dfg":
             download_dfg()
+        elif target == "uah":
+            from roadsignai.data.uah import download_uah
+
+            download_uah()
         elif target == "all":
             download_gtsdb()
             download_gtsrb()

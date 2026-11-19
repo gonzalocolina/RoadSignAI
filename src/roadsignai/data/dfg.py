@@ -35,6 +35,7 @@ DFG_URLS = {
 # DFG category -> taxonomy key.
 DFG_TO_DGT: dict[str, str] = {
     "II-30-30": "R-301_30",
+    "II-30-40": "R-301_40",
     "II-30-50": "R-301_50",
     "II-30-60": "R-301_60",
     "II-30-70": "R-301_70",
@@ -46,8 +47,10 @@ DFG_TO_DGT: dict[str, str] = {
     "II-3": "R-100",
     "II-4": "R-101",
     "I-25": "P-50",
-    "I-1.1": "P-13b",
-    "I-1": "P-13a",
+    # I-1 bends left and I-1.1 bends right (checked against DFG's own reference
+    # images and the GTSRB classifier; the opposite mapping was used until 2026-11-19).
+    "I-1": "P-13b",
+    "I-1.1": "P-13a",
     "I-2": "P-14b",
     "I-8": "P-15",
     "I-11": "P-19",

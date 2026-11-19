@@ -10,7 +10,7 @@ Los resultados v1 se entrenaron y midieron en una **NVIDIA GeForce GTX 1650 Lapt
 
 ```text
 Dataset español incompleto
-    → taxonomía DGT 2025 (36 clases en v1, 37 con R-301 90)
+    → taxonomía DGT 2025 (36 clases en v1, 38 con R-301 90 y 40)
     → mapeo GTSDB / GTSRB → códigos 2025
     → detector multiclass vs detector + clasificador
     → YOLO11n / YOLO11s / YOLO26n
@@ -26,11 +26,11 @@ Tras entrenar, el overlay muestra por ejemplo `R-301 50 — Velocidad máxima` c
 
 Métricas y comparación: [`docs/results.md`](docs/results.md) y [`outputs/metrics/`](outputs/metrics/). Decisiones: [`docs/decisions.md`](docs/decisions.md).
 
-**Medido en GTX 1650, test GTSDB:** YOLO11s @ 640 es el mejor detector plano (**mAP50 0.626**, 73 FPS). YOLO11n 0.417 / 117 FPS; @ 960 sube a 0.454 / 81 FPS (mejor en cajas pequeñas). YOLO26n no gana. Dos etapas: recall **0.95**.
+**Medido en GTX 1650, test GTSDB:** YOLO11s @ 640 es el mejor detector plano (**mAP50 0.626**, 73 FPS). YOLO11n 0.417 / 117 FPS; @ 960 sube a 0.454 / 81 FPS (mejor en cajas pequeñas). YOLO26n no gana. Dos etapas: recall 0.95, pero **contaminado**: GTSRB, con el que se entrenó el clasificador, contiene las señales del test de GTSDB ([auditoría](docs/dataset_audit.md#gtsrb-y-gtsdb-test-comparten-señales)).
 
-## Taxonomía (37 clases)
+## Taxonomía (38 clases)
 
-Los pesos v1 son de 36 clases; R-301 90 (id 36) se añadió después porque GTSDB no lo tiene y en vía española es común. No se cubre el catálogo entero. v1 se centra en señales frecuentes Vienna-compatibles con códigos **DGT 2025** (p. ej. adelantamiento prohibido = **R-305**, no el R-302 del catálogo anterior).
+Los pesos v1 son de 36 clases; R-301 90 (id 36) y R-301 40 (id 37) se añadieron después porque GTSDB no los tiene y en vía española son comunes. No se cubre el catálogo entero. v1 se centra en señales frecuentes Vienna-compatibles con códigos **DGT 2025** (p. ej. adelantamiento prohibido = **R-305**, no el R-302 del catálogo anterior).
 
 Lista completa: [`docs/taxonomy.md`](docs/taxonomy.md) y [`configs/taxonomy.yaml`](configs/taxonomy.yaml).
 
@@ -43,7 +43,8 @@ Las imágenes **no** están en Git. Procedimiento: [`docs/datasets.md`](docs/dat
 | GTSDB | detección fine-grained (train/val/test) | benchmark académico INI / ERDA |
 | GTSRB | clasificador de recortes (arquitectura B) | idem |
 | DORIE (opcional) | A2 España, superclase, objetos pequeños | Zenodo; 5.5 GB |
-| DFG (opcional) | 6957 fotos reales (Eslovenia), 29 clases mapeadas a mano al catálogo español; DFG test amplía val | CC BY-NC-SA 4.0: modelos entrenados con él, solo uso no comercial |
+| UAH (Alcalá) | 580 fotos españolas, etiquetadas a mano en este proyecto (649 cajas, 33 clases). Train + **test español** por categoría | sin licencia publicada; académico, citar |
+| DFG (opcional) | 6957 fotos reales (Eslovenia), 30 clases mapeadas a mano al catálogo español; DFG test amplía val | CC BY-NC-SA 4.0: modelos entrenados con él, solo uso no comercial |
 | Roboflow “Spanish 25 clases” | **no localizado** en auditoría | no se usa |
 | Ceit-TSR | validación difícil española | repo citado = 404 |
 | Mapillary MTSD | pretraining | CC BY-NC-SA, fuera de v1 |
@@ -127,7 +128,7 @@ bash scripts/run_v1.sh
 | id | qué |
 |---|---|
 | `yolo11s_mc_aug` | YOLO11s con GTSDB corregido + señales DGT sintéticas (+ vídeo minado y *hard cases* si están las grabaciones). Val y test = solo GTSDB. Ver [`docs/datasets.md`](docs/datasets.md#datos-aumentados-después-de-v1). |
-| `yolo11s_mc_aug_dfg` | lo anterior + DFG (fotos reales). Val = GTSDB val + DFG test (940 cajas en vez de 70). Licencia NC. |
+| `yolo11s_mc_aug_dfg` | lo anterior + DFG (fotos reales). Val = GTSDB val + DFG test (986 cajas en vez de 70). Licencia NC. |
 
 ```bash
 python -m roadsignai.cli prepare                         # aplica correcciones y borra señales descartadas
@@ -159,10 +160,10 @@ tests/       taxonomía, splits, overlay
 
 - Train principal europeo (pictogramas compatibles), no un dataset masivo propio español.
 - Señales lejanas a 640 px: fallo esperado.
-- 37 clases, no el catálogo DGT completo.
+- 38 clases, no el catálogo DGT completo.
 - Sin mediciones en hardware embebido.
 - R-301 90 solo tiene ejemplos sintéticos/dashcam; los pesos v1 no lo predicen.
-- El test (GTSDB) es alemán: no mide carretera española. `extract-frames` prepara fotogramas propios para un test español etiquetado a mano.
+- El test oficial (GTSDB) es alemán. Hay un test español (UAH, 221 fotos, 282 cajas) pero es pequeño y de fotos, no de vídeo: `extract-frames` prepara fotogramas de dashcam propia para ampliarlo.
 - Test pequeño: 14 de 31 clases con ≤ 5 instancias. Usar `--bootstrap` antes de comparar modelos.
 
 v2 razonable: grabar carretera española, reintentar Ceit-TSR, más clases, INT8 solo si se calibra en esta GPU.

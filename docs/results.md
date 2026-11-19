@@ -13,7 +13,7 @@ Hardware de medida: **NVIDIA GeForce GTX 1650 Laptop, 3707 MiB visibles**. No es
 | YOLO26n @ 640 | 0.406 | 0.314 | 0.274 | 110 | 5.2 MB |
 | YOLO11n @ 960 | 0.454 | 0.368 | 0.407 | 81 | 5.3 MB |
 | YOLO11n genérico (1 clase) | 0.974* | 0.797* | 0.703* | 119 | 5.2 MB |
-| dos etapas (IoU≥0.5, no mAP) | recall e2e **0.951** | — | — | — | 5.2+6.1 MB |
+| dos etapas (IoU≥0.5, no mAP) | recall e2e 0.951 (contaminado, ver abajo) | — | — | — | 5.2+6.1 MB |
 
 \*mAP de localización, no de código DGT. Clasificador GTSRB: **98.0%** test.
 
@@ -76,6 +76,8 @@ AP COCO: small 0.703 · medium 0.840 · large 0.888. **119 FPS** PyTorch FP32.
 Clases débiles en test: R-403 0.34 · P-15 0.79. El resto de frecuentes está por encima de 0.93 (R-1/R-2/R-305 = 1.0).
 
 ## Dos etapas (detector genérico + clasificador) en test GTSDB
+
+> **Contaminado (2026-11-19).** El clasificador se entrenó con GTSRB, y GTSRB contiene las mismas señales físicas que GTSDB test (mismo poste, misma luz, mismo fondo: ver [`dataset_audit.md`](dataset_audit.md#gtsrb-y-gtsdb-test-comparten-señales)). La accuracy del recorte (0.991) y el recall end-to-end (0.951) están inflados y **no** se pueden comparar con el mAP de los detectores, que no vieron esas señales. La localización (P/R del detector genérico, entrenado solo con GTSDB train) sí es válida.
 
 No es mAP COCO: matching greedy IoU≥0.5 sobre las 349 cajas DGT.
 

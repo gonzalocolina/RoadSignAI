@@ -34,6 +34,7 @@ COMMONS_FILES: dict[str, tuple[str, ...]] = {
     "R-301_70": ("Spain_traffic_signal_r301-70.svg",),
     "R-301_80": ("Spain_traffic_signal_r301-80.svg",),
     "R-301_90": ("Spain_traffic_signal_r301-90.svg",),
+    "R-301_40": ("Spain_traffic_signal_r301-40.svg",),
     "R-501_80": ("Spain_traffic_signal_R-501_(80).svg",),
     "R-301_100": ("Spain_traffic_signal_r301-100.svg",),
     "R-301_120": ("Spain_traffic_signal_r301-120.svg",),

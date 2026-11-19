@@ -123,3 +123,35 @@ def test_bootstrap_map_on_recorded_stats():
     assert 0.4 < map50 < 0.6  # class 3 perfect, class 5 never found
     only_perfect, _, _, _ = _map([perfect, missed], np.array([0, 0]), nc=6)
     assert only_perfect > 0.9
+
+
+def test_uah_labels_are_valid():
+    from roadsignai.data.uah import category, load_labels
+
+    tax = load_taxonomy()
+    labels = load_labels()
+    cats = {category(name) for name in labels["images"]}
+    assert set(labels["test_categories"]) <= cats
+    assert not set(labels["duplicates"]) & set(labels["images"])  # exact copies are skipped
+    n = 0
+    for name, entry in labels["images"].items():
+        for key, left, top, right, bottom in entry["labels"]:
+            tax.by_key(key)
+            assert 0 <= left < right and 0 <= top < bottom, name
+            assert 0.4 < (right - left) / (bottom - top) < 2.5, (name, key)
+            n += 1
+        for left, top, right, bottom in entry["erase"]:
+            assert left < right and top < bottom
+    assert n > 600
+
+
+def test_r301_40_is_appended_not_inserted():
+    tax = load_taxonomy()
+    assert tax.by_key("R-301_40").id == 37
+    assert tax.by_key("R-301_90").id == 36
+    assert DFG_TO_DGT["II-30-40"] == "R-301_40"
+
+
+def test_dfg_curves_are_not_swapped():
+    assert DFG_TO_DGT["I-1"] == "P-13b"  # curve to the left
+    assert DFG_TO_DGT["I-1.1"] == "P-13a"  # curve to the right

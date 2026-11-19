@@ -9,7 +9,8 @@ Procedimiento reproducible. Las imágenes **no** viven en Git.
 | GTSDB FullIJCNN2013 | detección fine-grained | `python -m roadsignai.cli download gtsdb` |
 | GTSRB train + test + GT | clasificador (arquitectura B) | `python -m roadsignai.cli download gtsrb` |
 | DORIE (opcional) | superclase / señales pequeñas en A2 | `python -m roadsignai.cli download dorie` (~5.5 GB) |
-| DFG (opcional) | detección real, 29 clases mapeadas; CC BY-NC-SA 4.0 | `python -m roadsignai.cli download dfg` (~7.5 GB) |
+| DFG (opcional) | detección real, 30 clases mapeadas; CC BY-NC-SA 4.0 | `python -m roadsignai.cli download dfg` (~7.5 GB) |
+| UAH | fotos españolas, cajas propias; train + test español | `python -m roadsignai.cli download uah` (~400 MB) |
 
 Después:
 
@@ -19,7 +20,8 @@ python -m roadsignai.cli prepare
 
 Genera:
 
-- `data/processed/gtsdb_dgt` — 37 clases DGT, YOLO (GTSDB no tiene R-301 90)
+- `data/processed/gtsdb_dgt` — 38 clases DGT, YOLO (GTSDB no tiene R-301 90 ni 40)
+- `data/processed/uah_dgt` — si existe `data/raw/uah` (`download uah`)
 - `data/processed/gtsdb_generic` — una clase `traffic_sign`
 - `data/processed/dfg_dgt` — con `prepare --dfg`
 - `data/processed/gtsrb_dgt` — ImageFolder por clave DGT
@@ -32,7 +34,8 @@ Fuentes extra, solo para **train** salvo DFG test, que también entra en val. Se
 | fuente | carpeta | cómo se etiqueta | comando |
 |---|---|---|---|
 | sintéticas | `data/processed/synthetic` | SVG reales de Commons (catálogo español, varias variantes por clase) pegados sobre GTSDB-train y 4 fotos de carretera. Tamaño y posición se muestrean de las cajas reales de GTSDB (mediana ≈ 38 px de 1360); poste bajo la señal, perspectiva, tinte de escena, sombra, blur y ruido. Caja exacta por construcción. Cada clase se completa hasta 60 instancias (reales + sintéticas, mínimo 10 sintéticas) | `roadsignai synthesize` |
-| DFG (opcional, CC BY-NC-SA) | `data/processed/dfg_dgt` | ~7000 fotos reales de Eslovenia etiquetadas a mano; 29 categorías mapeadas a mano contra los SVG españoles (`DFG_TO_DGT` en `src/roadsignai/data/dfg.py`). Las señales parecidas que no están en la taxonomía se borran de la imagen | `roadsignai download dfg && roadsignai prepare --dfg` |
+| UAH (España) | `data/processed/uah_dgt` | 580 fotos de la Universidad de Alcalá publicadas sin cajas; etiquetadas aquí revisando a ojo cada candidato (detector v1 a 1280 px + propuestas por color y forma). Categorías enteras a train o a test (`configs/data/uah_labels.json`). Señales fuera de la taxonomía o ilegibles: borradas | `roadsignai download uah && roadsignai prepare` |
+| DFG (opcional, CC BY-NC-SA) | `data/processed/dfg_dgt` | ~7000 fotos reales de Eslovenia etiquetadas a mano; 30 categorías mapeadas a mano contra los SVG españoles (`DFG_TO_DGT` en `src/roadsignai/data/dfg.py`). Las señales parecidas que no están en la taxonomía se borran de la imagen | `roadsignai download dfg && roadsignai prepare --dfg` |
 | dashcam España | `data/processed/spain_dashcam` | fotogramas propios para **etiquetar a mano**; opcionalmente con `*.prelabel.txt` del detector para corregir. Un vídeo entero va a un solo split | `roadsignai extract-frames --source <mp4> --split test` |
 | vídeo minado | `data/processed/video_mine` | **pseudo-etiquetas** del detector, solo si el clasificador coincide y el track sobrevive al filtro temporal | `roadsignai mine-videos --source <mp4>` |
 | *hard cases* | `data/processed/hard_cases` | fallos del detector en dashcam: buscador de círculos rojos + plantillas para límites de velocidad (incluido R-301 90 lejano); los R-401 fantasma quedan como negativos | `roadsignai label-hard-cases --source <mp4>` |

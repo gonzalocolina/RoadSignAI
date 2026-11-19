@@ -19,6 +19,7 @@ PROCESSED = REPO_ROOT / "data" / "processed"
 SOURCES = {
     "gtsdb": ("gtsdb_dgt", ("train", "val", "test")),
     "dfg": ("dfg_dgt", ("train", "val")),
+    "uah": ("uah_dgt", ("train", "test")),
     "synthetic": ("synthetic", ("train",)),
     "hard_cases": ("hard_cases", ("train",)),
     "video_mine": ("video_mine", ("train",)),

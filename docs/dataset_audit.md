@@ -56,7 +56,7 @@ Se pasaron el detector v1 y el clasificador GTSRB (98 % en su test) por las 900 
 | 3 | 4 cajas añadidas, 1 duplicada quitada (nunca en test) | `configs/data/gtsdb_corrections.yaml` |
 | 4 | `eval --bootstrap N`: IC 95 % calculado dentro del validador de Ultralytics (mismo número que `val`) | `src/roadsignai/eval/bootstrap.py` |
 | 4 | `train --folds all`: validación cruzada por bloques de 100 sobre GTSDB 0–599; descarta sintéticas cuyo fondo está en el bloque de val | `src/roadsignai/data/folds.py`, `training/detect.py` |
-| 5 | DFG (Eslovenia, 6 957 fotos reales): 29 categorías mapeadas a mano al catálogo español; las parecidas no mapeadas se borran; DFG test entra en val | `src/roadsignai/data/dfg.py`, `dgt_augmented_dfg.yaml` |
+| 5 | DFG (Eslovenia, 6 957 fotos reales): 30 categorías mapeadas a mano al catálogo español; las parecidas no mapeadas se borran; DFG test entra en val | `src/roadsignai/data/dfg.py`, `dgt_augmented_dfg.yaml` |
 | 5 | `extract-frames`: fotogramas de dashcam propia para un test español etiquetado a mano | `src/roadsignai/data/spain_frames.py` |
 
 ## 3. Resultado
@@ -71,7 +71,7 @@ Se pasaron el detector v1 y el clasificador GTSRB (98 % en su test) por las 900 
 | sintéticas | 1 490 | 3 976 (1 839 pegadas + 2 137 reales del fondo GTSDB) | 37 | 1 612 |
 
 - Sintéticas: 1 490 imágenes (antes 7 400), unas 3× las reales en vez de 15×. Reparto por tamaño a 640 px de todas sus cajas: 41 % < 16 px, 45 % 16–32, 14 % 32–64 (GTSDB train: 42 / 44 / 13 %). Más copias para las clases sin datos (R-301_90 60, P-17a 58, P-13b 58) y pocas para las frecuentes (R-401 13, R-1 10).
-- Val con DFG: **940 cajas en 29+ clases** en vez de 70 en 20.
+- Val con DFG: **986 cajas en 31 clases** en vez de 70 en 20 (cifras tras la segunda ronda).
 - Cajas reales de train por clase (GTSDB + DFG): ver `outputs/metrics/dataset_stats.json`. Sin DFG, las clases raras dependen de los sintéticos.
 
 ## 4. Qué falta
@@ -80,3 +80,54 @@ Se pasaron el detector v1 y el clasificador GTSRB (98 % en su test) por las 900 
 - **R-301 80/100/120, R-306, R-501_80, P-20a, R-301_20, R-301_90** no tienen ejemplos en DFG: siguen dependiendo de GTSDB + sintéticos.
 - DFG es **CC BY-NC-SA**: pesos entrenados con él, solo no comerciales y con atribución. Por eso va en un yaml aparte.
 - No se ha reentrenado: el efecto de estos cambios en mAP está por medir (`yolo11s_mc_aug`, `yolo11s_mc_aug_dfg`, con `--bootstrap`).
+
+## 5. Segunda ronda (2026-11-19)
+
+### Datos españoles reales: UAH
+
+El único material español real y descargable que se encontró es el *GRAM Traffic Signs UAH Dataset* de la Universidad de Alcalá: 615 fotos (580 únicas; 35 copias exactas se descartan) de carreteras y pueblos españoles, publicadas **sin anotaciones**. Se etiquetaron aquí:
+
+1. Candidatos del detector v1 (`yolo11s_mc_640` + `yolo11n_generic_640`, a 1280 px, conf 0.08): 1 273, revisados uno a uno en recortes.
+2. El detector no veía dos cosas: señales muy grandes (a menos de 10 m) y la **señalización temporal de fondo amarillo** (obras), que no existe en GTSDB. Se añadieron propuestas por color (rojo/azul/amarillo) y forma (círculo, triángulo, rombo, octógono); 247 pasaron un filtro y se revisaron igual.
+3. Los casos dudosos (doble curva a izquierda o derecha, estrechamiento por un lado o por ambos) se compararon con los SVG españoles en ampliación y por correlación con el SVG y su espejo.
+
+Resultado (`configs/data/uah_labels.json`): **649 cajas en 33 clases**, más 465 señales borradas (fuera de la taxonomía o ilegibles), con 171 fotos sin ninguna señal nuestra. Reparto por categoría de la propia UAH (Illumination, Shadows, Cluster…), nunca por foto:
+
+| | fotos | cajas |
+|---|---:|---:|
+| UAH train | 359 | 367 |
+| UAH **test español** | 221 | 282 |
+
+Entre train y test, como mucho 1–3 de las 282 señales de test podrían ser la misma señal física que una de train (similitud de recortes > 0.92). Puede faltar alguna señal no detectada por ninguno de los dos métodos (blancas sin color, muy pequeñas).
+
+### R-301 40
+
+La señal más repetida en la UAH (37) no estaba en la taxonomía, y DFG trae 179 que se estaban **borrando**. Se añade como id 37 (al final: los ids de los pesos v1 no cambian).
+
+### GTSRB y GTSDB test comparten señales
+
+GTSRB (clasificador de la arquitectura B) y GTSDB vienen de las mismas grabaciones. Comparando cada señal del test de GTSDB con cada *track* de GTSRB de su clase (rasgos de MobileNetV3 ImageNet, `scripts/check_gtsrb_overlap.py`), 127 tracks tienen similitud ≥ 0.95 con una señal de test, y a ojo hay señales idénticas (mismo poste, misma luz, mismo fondo) en todo el rango por encima de ~0.85. No hay umbral que separe «misma señal» de «misma clase», así que:
+
+- el 98 % del clasificador y el **recall 0.95 de dos etapas en GTSDB test están inflados** (marcado en `results.md`, `README.md`, `conclusions.md`);
+- GTSRB **no** se usa para crear datos de detección (p. ej. pegando sus recortes como sintéticos), porque metería el test en train.
+
+Figura: `outputs/figures/gtsrb_gtsdb_test_overlap.jpg`.
+
+### Resto de candidatos revisados y descartados
+
+- **LSITSD** (UC3M): mezcla GTSDB + BTSD + Tsinghua; enlace «se publicará pronto».
+- **European Traffic Signs** (citlag): clasificación, sin España, bajo petición.
+- **Mapillary MTSD**: CC BY-NC-SA y registro; queda como siguiente fuente grande si se acepta la licencia NC.
+- **Swedish Traffic Signs** (Linköping): sin licencia explícita; señales suecas con colores distintos (fondo amarillo en peligro).
+
+### Errores de etiqueta encontrados al cruzar con el clasificador
+
+Cada caja ≥ 20 px de DFG y de UAH se pasó por el clasificador GTSRB; los desacuerdos repetidos se miraron a ojo y se midieron contra el SVG español y su espejo.
+
+- **DFG: curvas cambiadas.** I-1 es la curva a la **izquierda** (P-13b) e I-1.1 a la derecha (P-13a); el mapeo de la primera ronda los tenía al revés (54 de 55 imágenes de referencia de I-1 se parecen al SVG de P-13b). Corregido: ~100 cajas de train y val cambian de clase.
+- **UAH: dirección de curva.** 16 curvas etiquetadas P-13a eran P-13b; 10 demasiado ambiguas se borran; 2 cajas marcaban el panel azul «70» de debajo en vez del triángulo.
+- El resto de desacuerdos frecuentes (R-400 derecha vs R-401, niños vs ciclistas, 60 vs 80, glorieta vs 100, límites amarillos de obras) son **fallos del clasificador**: las etiquetas eran correctas. Los discos amarillos con franjas son TR-500 (fin de prohibiciones en obras), etiquetados R-500.
+
+### Cajas reales de train por clase (GTSDB + UAH + DFG)
+
+Por debajo de 40 quedan R-301_20 (7), R-501_80 (17), R-301_100 (38), P-20a (3), R-400_left (30) y R-301_90 (1): dependen de los sintéticos. Detalle en `outputs/metrics/dataset_stats.json`.

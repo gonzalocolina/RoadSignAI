@@ -333,6 +333,15 @@ def real_box_stats(taxonomy: Taxonomy | None = None) -> RealBoxStats:
             widths.append(float(w))
             centers.append((float(x), float(y)))
             counts[int(cid)] = counts.get(int(cid), 0) + 1
+    # Other hand-labelled train sources count towards the per-class top-up, but
+    # sizes and positions stay GTSDB's (dashcam framing).
+    for extra in ("uah_dgt",):
+        extra_dir = REPO_ROOT / "data" / "processed" / extra / "labels" / "train"
+        for path in sorted(extra_dir.glob("*.txt")) if extra_dir.exists() else []:
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if line.strip():
+                    cid = int(line.split()[0])
+                    counts[cid] = counts.get(cid, 0) + 1
     if not widths:
         # GTSDB not prepared: log-normal around 38 px of 1360, the real median.
         rng = np.random.default_rng(0)
@@ -527,6 +536,7 @@ def write_augmented_yaml(
     # val would make early stopping reward agreeing with those labels.
     val = ["gtsdb_dgt/images/val"]
     for rel in (
+        "uah_dgt/images/train",
         "hard_cases/images/train",
         "video_mine/images/train",
         "synthetic/images/train",
