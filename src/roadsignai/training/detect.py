@@ -15,11 +15,17 @@ def _resolve_model(cfg: dict[str, Any]) -> str:
     return model
 
 
-def train_detect(exp_path: Path) -> Path:
+def train_detect(exp_path: Path, fold: int | None = None) -> Path:
     from ultralytics import YOLO
 
     cfg = load_yaml(exp_path)
-    resolved = resolve_data_yaml(cfg["data"])
+    if fold is None:
+        resolved = resolve_data_yaml(cfg["data"])
+    else:
+        from roadsignai.data.folds import make_fold_yaml
+
+        resolved = make_fold_yaml(Path(cfg["data"]), fold)
+        cfg["name"] = f"{cfg['name']}_fold{fold}"
     try:
         from ultralytics import settings as yolo_settings
 
@@ -85,3 +91,46 @@ def train_detect(exp_path: Path) -> Path:
         },
     )
     return save_dir / "weights" / "best.pt"
+
+
+def _last_val_row(results_csv: Path) -> dict[str, float]:
+    import csv
+
+    with results_csv.open(encoding="utf-8") as handle:
+        rows = [{k.strip(): v for k, v in row.items()} for row in csv.DictReader(handle)]
+    last = rows[-1]
+    return {
+        "epochs": len(rows),
+        "mAP50": float(last["metrics/mAP50(B)"]),
+        "mAP50-95": float(last["metrics/mAP50-95(B)"]),
+        "precision": float(last["metrics/precision(B)"]),
+        "recall": float(last["metrics/recall(B)"]),
+    }
+
+
+def train_detect_cv(exp_path: Path, folds: str = "all") -> Path:
+    """Train one model per GTSDB block fold and summarise the last-epoch val metrics.
+
+    The last epoch, not the best one, is reported: picking the best epoch on the
+    same block it is scored on would be optimistic.
+    """
+    import statistics
+
+    from roadsignai.data.folds import N_FOLDS
+
+    cfg = load_yaml(exp_path)
+    wanted = list(range(N_FOLDS)) if folds == "all" else [int(f) for f in folds.split(",")]
+    per_fold: dict[int, dict[str, float]] = {}
+    for fold in wanted:
+        best = train_detect(exp_path, fold=fold)
+        per_fold[fold] = _last_val_row(best.parent.parent / "results.csv")
+    summary: dict = {"experiment": cfg["name"], "folds": per_fold}
+    for metric in ("mAP50", "mAP50-95"):
+        values = [m[metric] for m in per_fold.values()]
+        summary[metric] = {
+            "mean": statistics.fmean(values),
+            "std": statistics.stdev(values) if len(values) > 1 else 0.0,
+        }
+    out = REPO_ROOT / "outputs" / "metrics" / f"{cfg['name']}_cv.json"
+    dump_json(out, summary)
+    return out

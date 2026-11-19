@@ -1,0 +1,82 @@
+# Auditoría del dataset (2026-11-18)
+
+El modelo detecta señales **españolas** (catálogo DGT). GTSDB y DFG aportan fotos reales de señales Viena con equivalente español; los sintéticos aportan el diseño español exacto. Esta auditoría revisó tamaño, etiquetas, pictogramas y forma de medir, y dejó cambios reproducibles en el pipeline.
+
+Scripts: `scripts/dataset_stats.py` (cifras de abajo, en `outputs/metrics/dataset_stats.json`), `roadsignai eval --bootstrap` (intervalos).
+
+## 1. Qué se encontró
+
+### Tamaño
+
+| | imágenes | cajas | clases con ≥1 caja |
+|---|---:|---:|---:|
+| GTSDB train | 500 | 741 | 36 / 37 |
+| GTSDB val | 100 | **69** | **20 / 37** |
+| GTSDB test | 300 | 349 | 31 / 37 |
+
+- 15 clases con < 10 ejemplos en train (P-13b 2, P-17a 2, P-20a 3, R-500 3, R-301_20 4, P-22b 4, R-502 6…). R-301_90: 0.
+- Las clases con peor AP en test (P-22b 0.03, R-502 0.07, P-17a 0.07, P-21a 0.15, P-15 0.20) son justo las de menos datos.
+- **42 % de las cajas de train miden < 16 px** cuando la imagen se lleva a 640. AP small 0.49 frente a 0.79 en large.
+- GTSRB: 36 000 recortes pero solo ~1 214 señales físicas (tracks de ~30 fotogramas). Sin R-301_90.
+
+### Ruido de medida
+
+`yolo11s_mc_640` en GTSDB test: **mAP50 0.626, IC 95 % [0.598, 0.709]**; mAP50-95 0.501 [0.481, 0.575] (1000 remuestreos de imágenes). 14 de las 31 clases del test tienen ≤ 5 instancias, y el mAP las promedia con el mismo peso que a R-1. Diferencias de ±0.05 entre modelos no son distinguibles con este test. El intervalo no es simétrico: un remuestreo puede quedarse sin una clase rara (que suele tener AP bajo) y entonces la media sube.
+
+El val de 69 cajas y 20 clases elegía `best.pt` casi al azar.
+
+### Etiquetas reales (GTSDB)
+
+Se pasaron el detector v1 y el clasificador GTSRB (98 % en su test) por las 900 imágenes y se revisó a ojo cada discrepancia:
+
+- 9 desacuerdos de clase: casi todos errores del clasificador en recortes de 18–30 px. Ninguno se corrigió.
+- **4 señales sin etiqueta** en train/val (R-400 frente en 00092, R-1 en 00096, R-301 50 en 00143, P-18 en 00544-val) y **1 caja duplicada** (00340). El resto de detecciones sin etiqueta eran señales fuera de la taxonomía (prohibido aparcar, paso de peatones S-13, semáforos), un logo de banco o la trasera de una señal.
+- **40 señales de clases descartadas** (hielo, animales, >3,5 t, frente o derecha/izquierda, paso obligatorio izquierda, fin de adelantamiento camiones) en 30 imágenes de train se dejaban **sin etiqueta**: enseñaban que esas señales son fondo, y luego en test el detector confundía el triángulo de hielo con P-19/P-13b.
+
+### Pictogramas sintéticos
+
+- **R-506** era el SVG de «fin de velocidad mínima» (disco azul). La señal real de esa clase (GTSDB 41) es **fin de prohibición de adelantar = R-502**.
+- **R-403** era «únicas direcciones permitidas». La real (GTSDB 40) es la **glorieta = R-402**. Además el SVG coincidía con una clase descartada.
+- **P-14** usaba P-14a; GTSDB 21 es la doble curva que empieza a la izquierda (**P-14b**). **P-17** era estrechamiento por ambos lados; GTSDB 24 estrecha por la derecha (**P-17a**).
+- 16 de 37 clases usaban una miniatura PNG en vez del SVG, y el SVG de P-14 no se podía rasterizar (entidades de Illustrator).
+- Todo se renderizaba cuadrado: los triángulos salían estirados.
+- Tamaños: 0 % de sintéticos < 28 px (real 24 %), 67 % > 64 px (real 16 %), 33 % > 140 px (real 0 %).
+- 200 imágenes por clase para todas: 7 400 sintéticas frente a 500 reales (94 % del train), igual para R-301_50 (59 reales) que para P-13b (2).
+- De 28 fotos de fondo, solo 5 eran carreteras (las demás: hamburguesa, Vía Láctea, playas…). Señales flotando sin poste.
+- Nada estaba generado: `dgt_augmented.yaml` apuntaba a carpetas inexistentes.
+
+## 2. Qué se cambió
+
+| # | cambio | dónde |
+|---|---|---|
+| 1 | Códigos corregidos (R-402, R-502, P-14b, P-17a; mismos ids) | `configs/taxonomy.yaml`, [`taxonomy.md`](taxonomy.md#códigos-corregidos-2026-11-18) |
+| 1 | Solo SVG reales de Commons, con variantes españolas (Stop 1992/2023, obras blanca/amarilla, R-400 recta/curva, R-502 1985/actual, niños y ciclistas antiguo/2023); proporciones respetadas; entidades de Illustrator resueltas; descarga con *backoff* | `src/roadsignai/data/sign_svg.py`, `data/signs/catalog/` |
+| 1 | Tamaño y posición muestreados de las cajas reales; render a 2× y reducción con antialiasing; poste; nunca tapan una señal real; cada clase se completa hasta 60 instancias (mín. 10 sintéticas); solo 4 fotos de carretera | `src/roadsignai/data/synthetic.py` |
+| 2 | Señales de clases descartadas borradas con inpainting en train/val (sin tocar las etiquetadas del mismo poste) | `configs/data/gtsdb_corrections.yaml`, `src/roadsignai/data/gtsdb.py` |
+| 3 | 4 cajas añadidas, 1 duplicada quitada (nunca en test) | `configs/data/gtsdb_corrections.yaml` |
+| 4 | `eval --bootstrap N`: IC 95 % calculado dentro del validador de Ultralytics (mismo número que `val`) | `src/roadsignai/eval/bootstrap.py` |
+| 4 | `train --folds all`: validación cruzada por bloques de 100 sobre GTSDB 0–599; descarta sintéticas cuyo fondo está en el bloque de val | `src/roadsignai/data/folds.py`, `training/detect.py` |
+| 5 | DFG (Eslovenia, 6 957 fotos reales): 29 categorías mapeadas a mano al catálogo español; las parecidas no mapeadas se borran; DFG test entra en val | `src/roadsignai/data/dfg.py`, `dgt_augmented_dfg.yaml` |
+| 5 | `extract-frames`: fotogramas de dashcam propia para un test español etiquetado a mano | `src/roadsignai/data/spain_frames.py` |
+
+## 3. Resultado
+
+| | imágenes | cajas | clases | < 16 px a 640 |
+|---|---:|---:|---:|---:|
+| GTSDB train (corregido) | 500 | 743 | 36 | 314 |
+| GTSDB val (corregido) | 100 | 70 | 20 | 30 |
+| GTSDB test (sin cambios) | 300 | 349 | 31 | 134 |
+| DFG train | 5 254 | 2 631 | 29 | 885 |
+| DFG val | 1 703 | 870 | 29 | 286 |
+| sintéticas | 1 490 | 3 976 (1 839 pegadas + 2 137 reales del fondo GTSDB) | 37 | 1 612 |
+
+- Sintéticas: 1 490 imágenes (antes 7 400), unas 3× las reales en vez de 15×. Reparto por tamaño a 640 px de todas sus cajas: 41 % < 16 px, 45 % 16–32, 14 % 32–64 (GTSDB train: 42 / 44 / 13 %). Más copias para las clases sin datos (R-301_90 60, P-17a 58, P-13b 58) y pocas para las frecuentes (R-401 13, R-1 10).
+- Val con DFG: **940 cajas en 29+ clases** en vez de 70 en 20.
+- Cajas reales de train por clase (GTSDB + DFG): ver `outputs/metrics/dataset_stats.json`. Sin DFG, las clases raras dependen de los sintéticos.
+
+## 4. Qué falta
+
+- **Un test español.** GTSDB test es alemán y DFG es esloveno. `extract-frames` prepara fotogramas; hay que etiquetarlos a mano (un vídeo entero por split).
+- **R-301 80/100/120, R-306, R-501_80, P-20a, R-301_20, R-301_90** no tienen ejemplos en DFG: siguen dependiendo de GTSDB + sintéticos.
+- DFG es **CC BY-NC-SA**: pesos entrenados con él, solo no comerciales y con atribución. Por eso va en un yaml aparte.
+- No se ha reentrenado: el efecto de estos cambios en mAP está por medir (`yolo11s_mc_aug`, `yolo11s_mc_aug_dfg`, con `--bootstrap`).

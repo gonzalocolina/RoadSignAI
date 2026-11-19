@@ -22,7 +22,7 @@ Las cinco decisiones que pide `guide.md`, más el contexto necesario para no rea
 
 **Decisión:** 36 clases DGT 2025 (`configs/taxonomy.yaml`). Nombres en pantalla: código + nombre en español.
 
-Incluye los R-301 más frecuentes (20–120), prioridad (R-1, R-2, R-3), prohibiciones (R-100, R-101, R-305, R-306), peligros habituales (P-13 a P-22, P-3, P-17, P-18, P-19, P-50) y obligaciones (R-400, R-401, R-403).
+Incluye los R-301 más frecuentes (20–120), prioridad (R-1, R-2, R-3), prohibiciones (R-100, R-101, R-305, R-306), peligros habituales (P-13 a P-22, P-3, P-17a, P-18, P-19, P-50) y obligaciones (R-400, R-401, R-402).
 
 Códigos **2025**, no los del catálogo anterior: adelantamiento prohibido es **R-305** (antes R-302). El mapeo GTSDB→DGT está en el YAML.
 

@@ -1,0 +1,48 @@
+path: ../../data/processed
+train:
+- gtsdb_dgt/images/train
+- synthetic/images/train
+- dfg_dgt/images/train
+val:
+- gtsdb_dgt/images/val
+- dfg_dgt/images/val
+test: gtsdb_dgt/images/test
+names:
+  0: R-301_20
+  1: R-301_30
+  2: R-301_50
+  3: R-301_60
+  4: R-301_70
+  5: R-301_80
+  6: R-501_80
+  7: R-301_100
+  8: R-301_120
+  9: R-305
+  10: R-306
+  11: P-1
+  12: R-3
+  13: R-1
+  14: R-2
+  15: R-100
+  16: R-101
+  17: P-50
+  18: P-13b
+  19: P-13a
+  20: P-14b
+  21: P-15
+  22: P-19
+  23: P-17a
+  24: P-18
+  25: P-3
+  26: P-20a
+  27: P-21a
+  28: P-22b
+  29: R-500
+  30: R-400_right
+  31: R-400_left
+  32: R-400_ahead
+  33: R-401
+  34: R-402
+  35: R-502
+  36: R-301_90
+nc: 37

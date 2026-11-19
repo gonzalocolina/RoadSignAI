@@ -84,6 +84,27 @@ def download_dorie(raw_dir: Path | None = None) -> Path:
     return raw_dir / "dorie"
 
 
+def download_dfg(raw_dir: Path | None = None) -> Path:
+    """DFG (Slovenia), CC BY-NC-SA 4.0. ~7.5 GB of images plus COCO annotations."""
+    import tarfile
+    import zipfile
+
+    from roadsignai.data.dfg import DFG_URLS
+
+    out = (raw_dir or RAW_DIR) / "dfg"
+    annot = download_file(DFG_URLS["annot"], out / "DFG-tsd-annot-json.zip")
+    difficult = download_file(DFG_URLS["annot_difficult"], out / "DFG-tsd-aug-annot-json-with-difficult-samples.zip")
+    images = download_file(DFG_URLS["images"], out / "JPEGImages.tar.bz2")
+    if not (out / "annot" / "train.json").exists():
+        zipfile.ZipFile(annot).extractall(out / "annot")
+    if not (out / "annot_aug" / "train-difficult.json").exists():
+        zipfile.ZipFile(difficult).extractall(out / "annot_aug")
+    if not (out / "JPEGImages").exists():
+        with tarfile.open(images, "r:bz2") as tar:
+            tar.extractall(out, filter="data")
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     args = argv if argv is not None else sys.argv[1:]
     targets = args or ["gtsdb", "gtsrb"]
@@ -95,6 +116,8 @@ def main(argv: list[str] | None = None) -> int:
             download_gtsrb()
         elif target == "dorie":
             download_dorie()
+        elif target == "dfg":
+            download_dfg()
         elif target == "all":
             download_gtsdb()
             download_gtsrb()

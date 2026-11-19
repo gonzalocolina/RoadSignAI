@@ -1,0 +1,17 @@
+# Manual fixes to GTSDB gt.txt, applied by `roadsignai prepare`.
+# Found by running the v1 detector + the GTSRB classifier over every image and
+# checking each unlabelled hit by eye (2026-11-18). Only train/val are touched:
+# test stays the official IJCNN 2013 ground truth so results remain comparable.
+# Boxes are left;top;right;bottom in original 1360x800 pixels, classes are GTSDB ids.
+add:
+  - {file: 00092.ppm, box: [92, 417, 116, 442], gtsdb: 35, note: "blue ahead-only sign above a traffic light"}
+  - {file: 00096.ppm, box: [1127, 372, 1176, 420], gtsdb: 13, note: "yield sign above the labelled no-entry"}
+  - {file: 00143.ppm, box: [360, 457, 379, 476], gtsdb: 2, note: "small 50 limit; detector and classifier agree"}
+  - {file: 00544.ppm, box: [182, 440, 218, 478], gtsdb: 25, note: "road-works triangle on the left (val)"}
+# Exact duplicate lines (00340.ppm has the same stop sign twice) are dropped automatically.
+
+# Signs of GTSDB classes that are not in the taxonomy (dropped_gtsdb) are painted out
+# of train/val images. Left in place they act as "this is background" examples for
+# real signs (snow triangle vs P-19, keep-left vs R-401, end of no-overtaking for
+# trucks vs R-502).
+erase_dropped_in: [train, val]

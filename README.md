@@ -43,6 +43,7 @@ Las imágenes **no** están en Git. Procedimiento: [`docs/datasets.md`](docs/dat
 | GTSDB | detección fine-grained (train/val/test) | benchmark académico INI / ERDA |
 | GTSRB | clasificador de recortes (arquitectura B) | idem |
 | DORIE (opcional) | A2 España, superclase, objetos pequeños | Zenodo; 5.5 GB |
+| DFG (opcional) | 6957 fotos reales (Eslovenia), 29 clases mapeadas a mano al catálogo español; DFG test amplía val | CC BY-NC-SA 4.0: modelos entrenados con él, solo uso no comercial |
 | Roboflow “Spanish 25 clases” | **no localizado** en auditoría | no se usa |
 | Ceit-TSR | validación difícil española | repo citado = 404 |
 | Mapillary MTSD | pretraining | CC BY-NC-SA, fuera de v1 |
@@ -125,12 +126,24 @@ bash scripts/run_v1.sh
 
 | id | qué |
 |---|---|
-| `yolo11s_mc_aug` | YOLO11s con GTSDB + señales DGT sintéticas (+ vídeo minado y *hard cases* si están las grabaciones). Val y test = solo GTSDB. Ver [`docs/datasets.md`](docs/datasets.md#datos-aumentados-después-de-v1). |
+| `yolo11s_mc_aug` | YOLO11s con GTSDB corregido + señales DGT sintéticas (+ vídeo minado y *hard cases* si están las grabaciones). Val y test = solo GTSDB. Ver [`docs/datasets.md`](docs/datasets.md#datos-aumentados-después-de-v1). |
+| `yolo11s_mc_aug_dfg` | lo anterior + DFG (fotos reales). Val = GTSDB val + DFG test (940 cajas en vez de 70). Licencia NC. |
 
 ```bash
-python -m roadsignai.cli synthesize --n-per-class 200   # regenera también dgt_augmented.yaml
+python -m roadsignai.cli prepare                         # aplica correcciones y borra señales descartadas
+python -m roadsignai.cli synthesize                      # completa cada clase hasta 60 instancias; regenera los yaml
 python -m roadsignai.cli train --exp yolo11s_mc_aug
+python -m roadsignai.cli eval --weights runs/detect/yolo11s_mc_aug/weights/best.pt --split test --bootstrap 1000
+
+# opcional, licencia CC BY-NC-SA
+python -m roadsignai.cli download dfg && python -m roadsignai.cli prepare --dfg
+python -m roadsignai.cli train --exp yolo11s_mc_aug_dfg
+
+# validación cruzada por bloques (6 entrenamientos)
+python -m roadsignai.cli train --exp yolo11s_mc_aug --folds all
 ```
+
+Auditoría del dataset y qué se cambió: [`docs/dataset_audit.md`](docs/dataset_audit.md).
 
 ## Estructura
 
@@ -149,5 +162,7 @@ tests/       taxonomía, splits, overlay
 - 37 clases, no el catálogo DGT completo.
 - Sin mediciones en hardware embebido.
 - R-301 90 solo tiene ejemplos sintéticos/dashcam; los pesos v1 no lo predicen.
+- El test (GTSDB) es alemán: no mide carretera española. `extract-frames` prepara fotogramas propios para un test español etiquetado a mano.
+- Test pequeño: 14 de 31 clases con ≤ 5 instancias. Usar `--bootstrap` antes de comparar modelos.
 
 v2 razonable: grabar carretera española, reintentar Ceit-TSR, más clases, INT8 solo si se calibra en esta GPU.

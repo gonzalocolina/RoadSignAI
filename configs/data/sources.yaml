@@ -32,6 +32,17 @@ dorie:
     No sirve para fine-grained. Útil para robustez de objetos pequeños y detector
     de superclase. Respetar split espacial del dataset. 5.5 GB.
 
+dfg:
+  name: DFG Traffic Sign Dataset
+  role: optional_train_and_val
+  license: CC BY-NC-SA 4.0 (non-commercial, share-alike)
+  homepage: https://www.vicos.si/resources/dfg/
+  citation: Tabernik & Skočaj, IEEE T-ITS 2019, doi:10.1109/TITS.2019.2913588
+  notes: >
+    Eslovenia, Convención de Viena. 6957 imágenes reales (1920x1080), 200 categorías
+    etiquetadas a mano; 29 se mapean a la taxonomía DGT (ver src/roadsignai/data/dfg.py).
+    DFG train -> train, DFG test -> val. Va en su propio yaml por la licencia NC.
+
 ceit_tsr:
   name: Ceit-TSR
   role: unavailable

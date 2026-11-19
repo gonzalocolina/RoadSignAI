@@ -11,51 +11,30 @@ import numpy as np
 
 from roadsignai import REPO_ROOT
 from roadsignai.data.gtsdb import box_to_yolo
-from roadsignai.data.sign_svg import missing_keys, render_sign
+from roadsignai.data.sign_svg import missing_keys, n_variants, render_sign
 from roadsignai.io import dump_yaml
 from roadsignai.taxonomy import Taxonomy, load_taxonomy
 
-SIZE_BINS = ((28, 64), (64, 140), (140, 280))
+# Fallback size bins (px, longer side) for callers that ask for them explicitly.
+SIZE_BINS = ((16, 36), (36, 64), (64, 128))
 
-# Direct Unsplash photos (Unsplash license). Not the user's dashcam clips.
-ROAD_PHOTO_URLS = [
-    "https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=1280&q=80",
-    "https://images.unsplash.com/photo-1465447142348-e9952c393450?w=1280&q=80",
-    "https://images.unsplash.com/photo-1470115636492-6d2b56f9146d?w=1280&q=80",
-    "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=1280&q=80",
-    "https://images.unsplash.com/photo-1502489597346-dad15683d54a?w=1280&q=80",
-    "https://images.unsplash.com/photo-1493238792000-8113da705763?w=1280&q=80",
-    "https://images.unsplash.com/photo-1486325212027-8081e485255e?w=1280&q=80",
-    "https://images.unsplash.com/photo-1544620341-11cb2cd7c33d?w=1280&q=80",
-    "https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=1280&q=80",
-    "https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=1280&q=80",
-    "https://images.unsplash.com/photo-1470770841072-f971786d9a29?w=1280&q=80",
-    "https://images.unsplash.com/photo-1514565131-fce0801e5785?w=1280&q=80",
-    "https://images.unsplash.com/photo-1482192596544-9eb780fc7f66?w=1280&q=80",
-    "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1280&q=80",
-    "https://images.unsplash.com/photo-1550547660-d9450f859349?w=1280&q=80",
-    "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=1280&q=80",
-    "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?w=1280&q=80",
-    "https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=1280&q=80",
-    "https://images.unsplash.com/photo-1472214103451-9374bd1c798e?w=1280&q=80",
-    "https://images.unsplash.com/photo-1433086966358-54859d0ed716?w=1280&q=80",
-    "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1280&q=80",
-    "https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?w=1280&q=80",
-    "https://images.unsplash.com/photo-1470770903676-69b98201ea1c?w=1280&q=80",
-    "https://images.unsplash.com/photo-1447752875215-b2761acb3c5d?w=1280&q=80",
-    "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1280&q=80",
-    "https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1280&q=80",
-    "https://images.unsplash.com/photo-1475924156734-496f6cac6ec1?w=1280&q=80",
-    "https://images.unsplash.com/photo-1418065460487-3e41a6c84dc5?w=1280&q=80",
-    "https://images.unsplash.com/photo-1444703686981-a3abbc4d4fe3?w=1280&q=80",
-    "https://images.unsplash.com/photo-1483728642387-6c3bdd6c93c5?w=1280&q=80",
-]
+# Unsplash photos (Unsplash license) that actually show a road. Earlier versions
+# also pasted signs onto beaches, galaxies and food; those are gone.
+ROAD_PHOTO_URLS = {
+    0: "https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=1280&q=80",
+    2: "https://images.unsplash.com/photo-1470115636492-6d2b56f9146d?w=1280&q=80",
+    3: "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=1280&q=80",
+    13: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1280&q=80",
+}
+
+GTSDB_W = 1360
 
 
 @dataclass
 class Background:
     image: np.ndarray
     labels: list[tuple[int, tuple[int, int, int, int]]] = field(default_factory=list)
+    name: str = "procedural"  # GTSDB stem or road photo stem; lets CV folds drop leaked images
 
 
 def procedural_background(rng: np.random.Generator, width: int = 1280, height: int = 720) -> np.ndarray:
@@ -131,13 +110,34 @@ def _contact_shadow(canvas: np.ndarray, x: int, y: int, alpha: np.ndarray, rng: 
     canvas[y0:y1, x0:x1] = np.clip(region, 0, 255).astype(np.uint8)
 
 
+def _draw_pole(canvas: np.ndarray, box: tuple[int, int, int, int], rng: np.random.Generator) -> None:
+    """Grey post under the sign so it does not float in mid-air like a sticker."""
+    x1, y1, x2, y2 = box
+    side = max(x2 - x1, y2 - y1)
+    bh, bw = canvas.shape[:2]
+    width = max(1, int(round(side * float(rng.uniform(0.05, 0.09)))))
+    cx = (x1 + x2) // 2 + int(rng.integers(-1, 2))
+    top = y2 - max(1, side // 10)
+    bottom = min(bh, y2 + int(side * float(rng.uniform(0.8, 3.0))))
+    xa, xb = max(0, cx - width // 2), min(bw, cx - width // 2 + width)
+    if bottom <= top or xb <= xa:
+        return
+    patch = canvas[top:bottom, xa:xb].astype(np.float32)
+    grey = float(rng.uniform(70, 170))
+    tone = np.array([grey, grey, grey * float(rng.uniform(0.95, 1.05))], dtype=np.float32)
+    canvas[top:bottom, xa:xb] = np.clip(patch * 0.25 + tone * 0.75, 0, 255).astype(np.uint8)
+
+
 def paste_sign(
     background: np.ndarray,
     rgba: np.ndarray,
     rng: np.random.Generator,
+    center: tuple[float, float] | None = None,
+    pole: bool = False,
 ) -> tuple[np.ndarray, tuple[int, int, int, int]] | None:
+    """Paste one sign. `center` is a relative (x, y) target, e.g. sampled from real boxes."""
     sign = _warp(rgba, rng)
-    if rng.random() < 0.4:
+    if rng.random() < 0.4 and min(sign.shape[:2]) >= 24:
         k = int(rng.choice([3, 5]))
         rgb = cv2.GaussianBlur(sign[:, :, :3], (k, k), 0)
         a = cv2.GaussianBlur(sign[:, :, 3], (k, k), 0)
@@ -149,16 +149,22 @@ def paste_sign(
     sh, sw = sign.shape[:2]
     if sw >= bw or sh >= bh:
         return None
-    if sw < bw // 3 and rng.random() < 0.8:
-        if rng.random() < 0.5:
-            x = int(rng.integers(0, max(1, bw // 3 - sw + 1)))
-        else:
-            x = int(rng.integers(min(bw - sw, (2 * bw) // 3), bw - sw + 1))
+    if center is not None:
+        x = int(round(center[0] * bw - sw / 2))
+        y = int(round(center[1] * bh - sh / 2))
+        x = int(np.clip(x, 0, bw - sw))
+        y = int(np.clip(y, 0, bh - sh))
     else:
-        x = int(rng.integers(0, bw - sw + 1))
-    ymin = min(int(bh * 0.30), bh - sh)
-    ymax = min(bh - sh, max(ymin, int(bh * 0.72) - sh))
-    y = int(rng.integers(ymin, ymax + 1))
+        if sw < bw // 3 and rng.random() < 0.8:
+            if rng.random() < 0.5:
+                x = int(rng.integers(0, max(1, bw // 3 - sw + 1)))
+            else:
+                x = int(rng.integers(min(bw - sw, (2 * bw) // 3), bw - sw + 1))
+        else:
+            x = int(rng.integers(0, bw - sw + 1))
+        ymin = min(int(bh * 0.30), bh - sh)
+        ymax = min(bh - sh, max(ymin, int(bh * 0.72) - sh))
+        y = int(rng.integers(ymin, ymax + 1))
     x1, y1, x2, y2 = local
     box = (x + x1, y + y1, x + x2, y + y2)
     if box[2] - box[0] < 8 or box[3] - box[1] < 8:
@@ -166,6 +172,8 @@ def paste_sign(
     roi = background[y : y + sh, x : x + sw]
     sign = _match_scene(sign, roi)
     out = background.copy()
+    if pole:
+        _draw_pole(out, box, rng)
     _contact_shadow(out, x, y, sign[:, :, 3], rng)
     roi = out[y : y + sh, x : x + sw]
     alpha = sign[:, :, 3:4].astype(np.float32) / 255.0
@@ -231,7 +239,7 @@ def download_road_backgrounds(out_dir: Path | None = None) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
     opener = urllib.request.build_opener()
     opener.addheaders = [("User-Agent", "RoadSignAI/1.0 (dataset)")]
-    for i, url in enumerate(ROAD_PHOTO_URLS):
+    for i, url in ROAD_PHOTO_URLS.items():
         dest = out_dir / f"road_{i:02d}.jpg"
         if dest.exists() and dest.stat().st_size > 10_000:
             continue
@@ -259,7 +267,7 @@ def load_gtsdb_backgrounds() -> list[Background]:
             continue
         h, w = image.shape[:2]
         labels = _read_yolo_labels(label_dir / f"{path.stem}.txt", w, h)
-        out.append(Background(image=image, labels=labels))
+        out.append(Background(image=image, labels=labels, name=f"gtsdb:{path.stem}"))
     return out
 
 
@@ -268,12 +276,13 @@ def load_road_photos(directory: Path | None = None) -> list[Background]:
     out: list[Background] = []
     if not directory.exists():
         return out
+    keep = {f"road_{i:02d}" for i in ROAD_PHOTO_URLS}
     for path in sorted(directory.iterdir()):
-        if path.suffix.lower() not in {".jpg", ".jpeg", ".png"}:
+        if path.suffix.lower() not in {".jpg", ".jpeg", ".png"} or path.stem not in keep:
             continue
         image = cv2.imread(str(path))
         if image is not None:
-            out.append(Background(image=image))
+            out.append(Background(image=image, name=f"photo:{path.stem}"))
     return out
 
 
@@ -286,86 +295,169 @@ def _cached_render(
     sign,
     side: int,
     catalog_dir: Path | None,
-    cache: dict[tuple[str, int], np.ndarray],
+    cache: dict[tuple[str, int, int], np.ndarray],
+    variant: int = 0,
 ) -> np.ndarray:
-    bucket = int(max(24, round(side / 8) * 8))
-    key = (sign.key, bucket)
+    """Render big, then shrink with INTER_AREA: small signs get real anti-aliasing."""
+    bucket = int(max(64, round(side * 2 / 32) * 32))
+    key = (sign.key, variant, bucket)
     if key not in cache:
-        cache[key] = render_sign(sign, bucket, catalog_dir)
+        cache[key] = render_sign(sign, bucket, catalog_dir, variant=variant)
     rgba = cache[key]
-    if rgba.shape[0] != side:
-        rgba = cv2.resize(rgba, (side, side), interpolation=cv2.INTER_AREA)
-    return rgba
+    h, w = rgba.shape[:2]
+    scale = side / float(max(h, w))
+    size = (max(1, int(round(w * scale))), max(1, int(round(h * scale))))
+    return cv2.resize(rgba, size, interpolation=cv2.INTER_AREA)
+
+
+@dataclass
+class RealBoxStats:
+    """Relative widths and centres of hand-labelled GTSDB-train boxes."""
+
+    widths: np.ndarray  # box width / image width
+    centers: np.ndarray  # (N, 2) relative x, y
+    counts: dict[int, int]  # train boxes per class id
+
+
+def real_box_stats(taxonomy: Taxonomy | None = None) -> RealBoxStats:
+    taxonomy = taxonomy or load_taxonomy()
+    label_dir = REPO_ROOT / "data" / "processed" / "gtsdb_dgt" / "labels" / "train"
+    widths: list[float] = []
+    centers: list[tuple[float, float]] = []
+    counts = {c.id: 0 for c in taxonomy.classes}
+    for path in sorted(label_dir.glob("*.txt")) if label_dir.exists() else []:
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            cid, x, y, w, _h = line.split()
+            widths.append(float(w))
+            centers.append((float(x), float(y)))
+            counts[int(cid)] = counts.get(int(cid), 0) + 1
+    if not widths:
+        # GTSDB not prepared: log-normal around 38 px of 1360, the real median.
+        rng = np.random.default_rng(0)
+        widths = list(np.clip(rng.lognormal(np.log(38), 0.45, 2000), 16, 128) / GTSDB_W)
+        centers = [(float(rng.choice([0.2, 0.8])), 0.5) for _ in range(2000)]
+    return RealBoxStats(np.asarray(widths), np.asarray(centers), counts)
 
 
 def _pick_side(
     rng: np.random.Generator,
     frame: np.ndarray,
-    copy_i: int,
+    stats: RealBoxStats,
     bins: tuple[tuple[int, int], ...] | None = None,
+    copy_i: int = 0,
 ) -> int:
-    bins = bins or SIZE_BINS
-    lo, hi = bins[copy_i % len(bins)]
-    cap = max(lo + 1, min(frame.shape[0], frame.shape[1]) // 3)
-    hi = min(hi, cap)
-    lo = min(lo, hi - 1) if hi > lo else max(8, hi - 8)
-    return int(rng.integers(lo, hi))
+    """Longer side in px. Default: a real GTSDB width, rescaled to this frame, ±15 %."""
+    if bins:
+        lo, hi = bins[copy_i % len(bins)]
+        return int(rng.integers(lo, max(lo + 1, hi)))
+    rel = float(stats.widths[int(rng.integers(0, len(stats.widths)))])
+    side = rel * frame.shape[1] * float(rng.uniform(0.85, 1.15))
+    return int(np.clip(round(side), 16, max(17, min(frame.shape[:2]) // 3)))
+
+
+def _pick_center(rng: np.random.Generator, stats: RealBoxStats) -> tuple[float, float]:
+    cx, cy = stats.centers[int(rng.integers(0, len(stats.centers)))]
+    return (
+        float(np.clip(cx + rng.normal(0, 0.04), 0.02, 0.98)),
+        float(np.clip(cy + rng.normal(0, 0.03), 0.05, 0.95)),
+    )
+
+
+def plan_counts(
+    taxonomy: Taxonomy,
+    stats: RealBoxStats,
+    target_per_class: int = 60,
+    min_per_class: int = 10,
+    n_per_class: int | None = None,
+) -> dict[str, int]:
+    """Top up each class to `target_per_class` instances; never fewer than `min_per_class`.
+
+    Rare classes (P-13b, P-17a, R-301_90 ...) get most of the synthetic budget and
+    frequent ones (R-301_50, R-1, R-3) only a few, so synthetic data fills gaps
+    instead of drowning the 741 real GTSDB boxes.
+    """
+    if n_per_class is not None:
+        return {c.key: n_per_class for c in taxonomy.classes}
+    return {
+        c.key: max(min_per_class, target_per_class - stats.counts.get(c.id, 0))
+        for c in taxonomy.classes
+    }
 
 
 def synthesize_dataset(
     out_dir: Path | None = None,
     background_dir: Path | None = None,
     svg_dir: Path | None = None,
-    n_per_class: int = 200,
+    n_per_class: int | None = None,
     seed: int = 42,
     taxonomy: Taxonomy | None = None,
     only_keys: list[str] | None = None,
     wipe: bool = True,
     size_bins: tuple[tuple[int, int], ...] | None = None,
+    target_per_class: int = 60,
+    min_per_class: int = 10,
+    pole_prob: float = 0.6,
 ) -> Path:
     taxonomy = taxonomy or load_taxonomy()
     absent = missing_keys(taxonomy, svg_dir)
     if absent:
-        raise FileNotFoundError(f"Missing Commons artwork for {absent}")
+        raise FileNotFoundError(f"Missing Commons SVG for {absent}")
     out_dir = out_dir or (REPO_ROOT / "data" / "processed" / "synthetic")
     image_dir = out_dir / "images" / "train"
     label_dir = out_dir / "labels" / "train"
     if wipe:
-        if image_dir.exists():
-            for old in image_dir.glob("*"):
-                old.unlink()
-        if label_dir.exists():
-            for old in label_dir.glob("*"):
-                old.unlink()
+        for folder in (image_dir, label_dir):
+            if folder.exists():
+                for old in folder.glob("*"):
+                    old.unlink()
     image_dir.mkdir(parents=True, exist_ok=True)
     label_dir.mkdir(parents=True, exist_ok=True)
 
     backgrounds = collect_backgrounds(background_dir)
+    stats = real_box_stats(taxonomy)
+    plan = plan_counts(taxonomy, stats, target_per_class, min_per_class, n_per_class)
     rng = np.random.default_rng(seed)
-    cache: dict[tuple[str, int], np.ndarray] = {}
+    cache: dict[tuple[str, int, int], np.ndarray] = {}
+    n_var = {c.key: n_variants(c, svg_dir) for c in taxonomy.classes}
     written = 0
-    bins = size_bins or SIZE_BINS
-    wanted = {key for key in only_keys} if only_keys else None
+    manifest_path = out_dir / "manifest.csv"
+    manifest: dict[str, str] = {}
+    if not wipe and manifest_path.exists():
+        for line in manifest_path.read_text(encoding="utf-8").splitlines()[1:]:
+            stem, _, bg = line.partition(",")
+            manifest[stem] = bg
+    wanted = set(only_keys) if only_keys else None
     for sign in taxonomy.classes:
         if wanted is not None and sign.key not in wanted:
             continue
-        for copy_i in range(n_per_class):
+        for copy_i in range(plan[sign.key]):
             if backgrounds:
                 src = backgrounds[int(rng.integers(0, len(backgrounds)))]
                 canvas = src.image.copy()
                 kept = list(src.labels)
+                bg_name = src.name
             else:
                 canvas = procedural_background(rng)
                 kept = []
+                bg_name = "procedural"
             pasted = None
-            for _ in range(8):
-                side = _pick_side(rng, canvas, copy_i, bins)
-                pasted = paste_sign(canvas, _cached_render(sign, side, svg_dir, cache), rng)
-                if pasted is None:
+            for _ in range(12):
+                side = _pick_side(rng, canvas, stats, size_bins, copy_i)
+                variant = copy_i % max(1, n_var[sign.key])
+                candidate = paste_sign(
+                    canvas,
+                    _cached_render(sign, side, svg_dir, cache, variant),
+                    rng,
+                    center=_pick_center(rng, stats),
+                    pole=rng.random() < pole_prob,
+                )
+                if candidate is None:
                     continue
-                _, box = pasted
-                if any(_iou(box, existing[1]) > 0.15 for existing in kept):
-                    continue
+                if any(_iou(candidate[1], existing[1]) > 0.0 for existing in kept):
+                    continue  # never cover a real, labelled sign
+                pasted = candidate
                 break
             if pasted is None:
                 continue
@@ -375,10 +467,18 @@ def synthesize_dataset(
                 other = taxonomy.classes[int(rng.integers(0, taxonomy.n_classes))]
                 extra = paste_sign(
                     canvas,
-                    _cached_render(other, _pick_side(rng, canvas, copy_i + 1, bins), svg_dir, cache),
+                    _cached_render(
+                        other,
+                        _pick_side(rng, canvas, stats, size_bins, copy_i + 1),
+                        svg_dir,
+                        cache,
+                        int(rng.integers(0, max(1, n_var[other.key]))),
+                    ),
                     rng,
+                    center=_pick_center(rng, stats),
+                    pole=rng.random() < pole_prob,
                 )
-                if extra is not None and all(_iou(extra[1], item[1]) < 0.12 for item in labels):
+                if extra is not None and all(_iou(extra[1], item[1]) == 0.0 for item in labels):
                     canvas, extra_box = extra
                     labels.append((other.id, extra_box))
             canvas = grade_image(canvas, rng)
@@ -392,31 +492,52 @@ def synthesize_dataset(
                     continue
                 lines.append(f"{class_id} {x:.6f} {y:.6f} {bw:.6f} {bh:.6f}")
             (label_dir / f"{stem}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+            manifest[stem] = bg_name
             written += 1
-        print(f"[synthetic] {sign.key} {n_per_class} done")
+        print(f"[synthetic] {sign.key} {plan[sign.key]} done")
+    manifest_path.write_text(
+        "stem,background\n" + "".join(f"{s},{b}\n" for s, b in sorted(manifest.items())), encoding="utf-8"
+    )
     print(f"[synthetic] wrote {written} images -> {out_dir}")
     return out_dir
+
+
+def _has_images(path: Path) -> bool:
+    return path.exists() and any(path.glob("*.jpg"))
 
 
 def write_augmented_yaml(
     yaml_path: Path | None = None,
     taxonomy: Taxonomy | None = None,
+    include_dfg: bool = False,
 ) -> Path:
+    """Merged training yaml. Only folders that exist on disk are listed.
+
+    With `include_dfg`, DFG train joins the training set and DFG test joins
+    validation (it is hand-labelled, so it is a fair, much larger val set).
+    DFG is CC BY-NC-SA: it gets its own yaml so the default stays license-clean.
+    """
     taxonomy = taxonomy or load_taxonomy()
-    yaml_path = yaml_path or (REPO_ROOT / "configs" / "data" / "dgt_augmented.yaml")
+    name = "dgt_augmented_dfg.yaml" if include_dfg else "dgt_augmented.yaml"
+    yaml_path = yaml_path or (REPO_ROOT / "configs" / "data" / name)
     processed = REPO_ROOT / "data" / "processed"
-    train = ["gtsdb_dgt/images/train", "synthetic/images/train"]
-    # Validation is hand-labelled GTSDB only. video_mine labels come from the
+    train = ["gtsdb_dgt/images/train"]
+    # Validation is hand-labelled data only. video_mine labels come from the
     # detector itself and hard_cases from template matching: putting them in
     # val would make early stopping reward agreeing with those labels.
     val = ["gtsdb_dgt/images/val"]
-    extra_train = (
-        ("hard_cases/images/train", processed / "hard_cases" / "images" / "train"),
-        ("video_mine/images/train", processed / "video_mine" / "images" / "train"),
-    )
-    for rel, path in extra_train:
-        if path.exists() and any(path.glob("*.jpg")):
-            train.insert(1, rel)
+    for rel in (
+        "hard_cases/images/train",
+        "video_mine/images/train",
+        "synthetic/images/train",
+    ):
+        if _has_images(processed / rel):
+            train.append(rel)
+    if include_dfg:
+        if not _has_images(processed / "dfg_dgt" / "images" / "train"):
+            raise FileNotFoundError("DFG not prepared. Run `roadsignai download dfg` and `roadsignai prepare --dfg`.")
+        train.append("dfg_dgt/images/train")
+        val.append("dfg_dgt/images/val")
     rel_root = Path(os.path.relpath(processed.resolve(), yaml_path.parent.resolve()))
     dump_yaml(
         yaml_path,

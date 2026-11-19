@@ -6,8 +6,24 @@ import cv2
 import numpy as np
 
 from roadsignai.data.mine_video import _write_sample, discover_sources
-from roadsignai.data.sign_svg import catalog_path, missing_keys, render_sign
-from roadsignai.data.synthetic import grade_image, paste_sign, procedural_background, synthesize_dataset
+from roadsignai.data.sign_svg import (
+    COMMONS_FILES,
+    CATALOG_DIR,
+    _sanitize_svg,
+    catalog_path,
+    catalog_paths,
+    missing_keys,
+    rasterize_svg,
+    render_sign,
+)
+from roadsignai.data.synthetic import (
+    RealBoxStats,
+    grade_image,
+    paste_sign,
+    plan_counts,
+    procedural_background,
+    synthesize_dataset,
+)
 from roadsignai.infer.overlay import OverlayDet
 from roadsignai.taxonomy import load_taxonomy
 
@@ -16,10 +32,44 @@ def test_every_class_has_commons_art():
     tax = load_taxonomy()
     assert missing_keys(tax) == []
     for sign in tax.classes:
-        rgba = render_sign(sign, 120)
-        assert rgba.shape[2] == 4
-        assert int((rgba[:, :, 3] > 16).sum()) > 200, sign.key
-        catalog_path(sign.key)
+        assert catalog_path(sign.key).suffix == ".svg"
+        assert len(catalog_paths(sign.key)) == len(COMMONS_FILES[sign.key]), sign.key
+        for variant in range(len(COMMONS_FILES[sign.key])):
+            rgba = render_sign(sign, 120, variant=variant)
+            assert rgba.shape[2] == 4
+            assert max(rgba.shape[:2]) == 120
+            assert int((rgba[:, :, 3] > 16).sum()) > 200, (sign.key, variant)
+
+
+def test_catalog_is_svg_only():
+    assert not list(CATALOG_DIR.glob("*.png"))
+
+
+def test_triangles_keep_their_aspect_ratio():
+    rgba = render_sign(load_taxonomy().by_key("P-50"), 120)
+    h, w = rgba.shape[:2]
+    assert w == 120 and h < 115  # a warning triangle is wider than it is tall
+
+
+def test_illustrator_entities_are_inlined():
+    svg = (
+        b'<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY ns_svg "http://www.w3.org/2000/svg">]>'
+        b'<svg xmlns="&ns_svg;" width="10" height="10"><rect width="10" height="10" fill="red"/></svg>'
+    )
+    assert b"&ns_svg;" not in _sanitize_svg(svg)
+    assert rasterize_svg(svg, 16).shape[:2] == (16, 16)
+
+
+def test_plan_counts_tops_up_rare_classes():
+    tax = load_taxonomy()
+    counts = {c.id: 0 for c in tax.classes}
+    counts[tax.by_key("R-301_50").id] = 59
+    counts[tax.by_key("P-13b").id] = 2
+    stats = RealBoxStats(np.array([0.03]), np.array([[0.5, 0.5]]), counts)
+    plan = plan_counts(tax, stats, target_per_class=60, min_per_class=10)
+    assert plan["R-301_50"] == 10
+    assert plan["P-13b"] == 58
+    assert plan["R-301_90"] == 60
 
 
 def test_pasted_box_covers_the_sign():

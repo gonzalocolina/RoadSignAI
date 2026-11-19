@@ -24,13 +24,13 @@ Lista operativa de las 37 clases. Fuente normativa: Real Decreto 465/2025, Catá
 | 17 | P-50 | P-50 | Otros peligros | warning | 18 |
 | 18 | P-13b | P-13b | Curva peligrosa a la izquierda | warning | 19 |
 | 19 | P-13a | P-13a | Curva peligrosa a la derecha | warning | 20 |
-| 20 | P-14 | P-14 | Sucesión de curvas | warning | 21 |
+| 20 | P-14b | P-14b | Curvas peligrosas hacia la izquierda | warning | 21 |
 | 21 | P-15 | P-15 | Perfil irregular | warning | 22 |
 | 22 | P-19 | P-19 | Pavimento deslizante | warning | 23 |
-| 23 | P-17 | P-17 | Estrechamiento de calzada | warning | 24 |
+| 23 | P-17a | P-17a | Estrechamiento de calzada por la derecha | warning | 24 |
 | 24 | P-18 | P-18 | Obras | warning | 25 |
 | 25 | P-3 | P-3 | Semáforos | warning | 26 |
-| 26 | P-20a | P-20a | Paso para peatones | warning | 27 |
+| 26 | P-20a | P-20a | Peatones | warning | 27 |
 | 27 | P-21a | P-21a | Niños | warning | 28 |
 | 28 | P-22b | P-22b | Ciclistas | warning | 29 |
 | 29 | R-500 | R-500 | Fin de prohibiciones | restriction_end | 32 |
@@ -38,11 +38,24 @@ Lista operativa de las 37 clases. Fuente normativa: Real Decreto 465/2025, Catá
 | 31 | R-400_left | R-400 | Sentido obligatorio a la izquierda | mandatory | 34 |
 | 32 | R-400_ahead | R-400 | Sentido obligatorio de frente | mandatory | 35 |
 | 33 | R-401 | R-401 | Paso obligatorio por la derecha | mandatory | 38 |
-| 34 | R-403 | R-403 | Sentido giratorio obligatorio | mandatory | 40 |
-| 35 | R-506 | R-506 | Fin de adelantamiento prohibido | restriction_end | 41 |
+| 34 | R-402 | R-402 | Sentido obligatorio en glorieta | mandatory | 40 |
+| 35 | R-502 | R-502 | Fin de la prohibición de adelantamiento | restriction_end | 41 |
 | 36 | R-301_90 | R-301 | Velocidad máxima 90 | prohibitory | — |
 
 R-301 90 (id 36) no existe en GTSDB/GTSRB; se añadió después de v1 porque es habitual en vía española y el detector lo leía como 80. Solo hay ejemplos sintéticos y de dashcam. Va al final de la lista para que los ids 0–35 de los pesos v1 sigan siendo válidos.
+
+### Códigos corregidos (2026-11-18)
+
+Cuatro claves estaban mal en v1. Los **ids no cambian**, así que los pesos v1 siguen sirviendo; solo cambian el nombre y el pictograma sintético. Se comprobó comparando a ojo los recortes reales de GTSDB y DFG con los SVG españoles:
+
+| id | antes | ahora | por qué |
+|---:|---|---|---|
+| 20 | P-14 | **P-14b** | GTSDB 21 es la doble curva que empieza a la izquierda; el SVG usado era P-14a (espejo) |
+| 23 | P-17 | **P-17a** | GTSDB 24 estrecha solo por la derecha; P-17 es por ambos lados |
+| 34 | R-403 | **R-402** | GTSDB 40 es la glorieta (R-402). R-403 es «únicas direcciones permitidas», que además era el SVG sintético: el modelo recibía dos señales distintas con la misma etiqueta |
+| 35 | R-506 | **R-502** | GTSDB 41 es fin de prohibición de adelantar (R-502). R-506 es fin de velocidad mínima (disco azul), que era el SVG sintético |
+
+Pictogramas sintéticos: SVG reales de Commons, varias variantes por clase cuando en carretera española conviven diseños (Stop 1992/2023, obras blanca/amarilla, flecha recta/curva en R-400, R-502 de 1985 y actual, niños y ciclistas antiguos y 2023). Lista en `COMMONS_FILES` de `src/roadsignai/data/sign_svg.py`.
 
 Etiqueta en overlay: `R-301 50 — Velocidad máxima`.
 

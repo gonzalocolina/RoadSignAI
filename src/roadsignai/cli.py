@@ -13,7 +13,8 @@ def build_parser() -> argparse.ArgumentParser:
     dl = sub.add_parser("download", help="Download datasets")
     dl.add_argument("targets", nargs="*", default=["gtsdb", "gtsrb"])
 
-    sub.add_parser("prepare", help="Convert datasets to YOLO / classifier folders")
+    prep = sub.add_parser("prepare", help="Convert datasets to YOLO / classifier folders")
+    prep.add_argument("--dfg", action="store_true", help="Also convert DFG (CC BY-NC-SA) after `download dfg`")
 
     mine = sub.add_parser("mine-videos", help="Pseudo-label dashcam videos into a YOLO split")
     mine.add_argument("--source", action="append", default=None, help="Video path; repeatable. Default: the dashcams already used")
@@ -24,7 +25,14 @@ def build_parser() -> argparse.ArgumentParser:
     mine.add_argument("--max-frames", type=int, default=None)
 
     syn = sub.add_parser("synthesize", help="Paste DGT SVGs onto backgrounds")
-    syn.add_argument("--n-per-class", type=int, default=200)
+    syn.add_argument(
+        "--target-per-class",
+        type=int,
+        default=60,
+        help="Top every class up to this many instances (real GTSDB + synthetic)",
+    )
+    syn.add_argument("--min-per-class", type=int, default=10)
+    syn.add_argument("--n-per-class", type=int, default=None, help="Flat count per class (overrides the top-up)")
     syn.add_argument("--backgrounds", default=None)
 
     aug = sub.add_parser("augment-data", help="Mine videos, synthesize SVG signs, write the merged data yaml")
@@ -33,7 +41,7 @@ def build_parser() -> argparse.ArgumentParser:
     aug.add_argument("--classifier", default=None)
     aug.add_argument("--imgsz", type=int, default=640)
     aug.add_argument("--conf", type=float, default=0.35)
-    aug.add_argument("--n-per-class", type=int, default=200)
+    aug.add_argument("--n-per-class", type=int, default=None)
     aug.add_argument("--max-frames", type=int, default=None)
     aug.add_argument("--skip-mine", action="store_true")
 
@@ -44,8 +52,19 @@ def build_parser() -> argparse.ArgumentParser:
     hard.add_argument("--source", default=None)
     hard.add_argument("--stride", type=int, default=5)
 
+    fr = sub.add_parser("extract-frames", help="Sample frames of a Spanish dashcam video for hand labelling")
+    fr.add_argument("--source", required=True)
+    fr.add_argument("--split", choices=["train", "test"], default="test", help="Whole video goes to one split")
+    fr.add_argument("--every", type=float, default=1.0, help="Seconds between frames")
+    fr.add_argument("--prelabel", default=None, help="Detector weights for *.prelabel.txt boxes to correct")
+
     tr = sub.add_parser("train", help="Train a configured experiment")
     tr.add_argument("--exp", required=True, help="Experiment yaml name or path")
+    tr.add_argument(
+        "--folds",
+        default=None,
+        help="Block cross-validation on GTSDB 0-599: 'all' or e.g. '0,5'. Writes <exp>_cv.json",
+    )
 
     tune = sub.add_parser("tune-gpu", help="One MIOpen NORMAL-find epoch so later ROCm runs train faster")
     tune.add_argument("--exp", required=True, help="Experiment yaml name or path")
@@ -56,6 +75,12 @@ def build_parser() -> argparse.ArgumentParser:
     ev.add_argument("--data", default=None)
     ev.add_argument("--classifier", default=None, help="If set, run two-stage eval")
     ev.add_argument("--imgsz", type=int, default=640)
+    ev.add_argument(
+        "--bootstrap",
+        type=int,
+        default=0,
+        help="Also report a 95%% CI for mAP from N image resamples (e.g. 1000)",
+    )
 
     inf = sub.add_parser("infer-video", help="Run video inference with tracking")
     inf.add_argument("--source", required=True)
@@ -131,7 +156,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "prepare":
         from roadsignai.data.prepare import prepare_all
 
-        prepare_all()
+        prepare_all(include_dfg=args.dfg)
+        if args.dfg:
+            from roadsignai.data.synthetic import write_augmented_yaml
+
+            write_augmented_yaml(include_dfg=True)
         return 0
     if args.cmd == "mine-videos":
         from roadsignai.data.mine_video import discover_sources, mine_sources
@@ -154,8 +183,12 @@ def main(argv: list[str] | None = None) -> int:
         synthesize_dataset(
             background_dir=Path(args.backgrounds) if args.backgrounds else None,
             n_per_class=args.n_per_class,
+            target_per_class=args.target_per_class,
+            min_per_class=args.min_per_class,
         )
         write_augmented_yaml()
+        if (REPO_ROOT / "data" / "processed" / "dfg_dgt" / "images" / "train").exists():
+            write_augmented_yaml(include_dfg=True)
         return 0
     if args.cmd == "augment-data":
         from roadsignai.data.mine_video import discover_sources, mine_sources
@@ -188,6 +221,18 @@ def main(argv: list[str] | None = None) -> int:
         )
         print(write_augmented_yaml())
         return 0
+    if args.cmd == "extract-frames":
+        from roadsignai.data.spain_frames import extract_frames
+
+        print(
+            extract_frames(
+                Path(args.source),
+                split=args.split,
+                every_s=args.every,
+                prelabel_weights=Path(args.prelabel) if args.prelabel else None,
+            )
+        )
+        return 0
     if args.cmd == "train":
         exp = _exp_path(args.exp)
         from roadsignai.io import load_yaml
@@ -197,6 +242,10 @@ def main(argv: list[str] | None = None) -> int:
             from roadsignai.training.classify import train_classifier
 
             print(train_classifier(exp))
+        elif args.folds:
+            from roadsignai.training.detect import train_detect_cv
+
+            print(train_detect_cv(exp, args.folds))
         else:
             from roadsignai.training.detect import train_detect
 
@@ -223,6 +272,11 @@ def main(argv: list[str] | None = None) -> int:
         from roadsignai.eval.detect import eval_detect
 
         print(eval_detect(weights, data_yaml=data, split=args.split, imgsz=args.imgsz))
+        if args.bootstrap:
+            from roadsignai.eval.bootstrap import bootstrap_eval
+
+            boot = bootstrap_eval(weights, data_yaml=data, split=args.split, imgsz=args.imgsz, n_boot=args.bootstrap)
+            print({k: boot[k] for k in ("mAP50", "mAP50_ci95", "mAP50-95", "mAP50-95_ci95")})
         return 0
     if args.cmd == "infer-video":
         from roadsignai.infer.video import infer_video

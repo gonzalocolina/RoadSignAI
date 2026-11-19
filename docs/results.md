@@ -1,5 +1,7 @@
 # Resultados v1 (GTX 1650 Laptop)
 
+> Nota (2026-11-18): en estas tablas de v1, `R-403` = **R-402** (glorieta), `R-506` = **R-502** (fin de adelantamiento prohibido), `P-14` = **P-14b** y `P-17` = **P-17a**. Mismos ids; solo se corrigió el código. Ver [`taxonomy.md`](taxonomy.md#códigos-corregidos-2026-11-18).
+
 Hardware de medida: **NVIDIA GeForce GTX 1650 Laptop, 3707 MiB visibles**. No es un ADAS. No hay placa edge.
 
 ## Comparación (test GTSDB, 36 clases salvo nota)

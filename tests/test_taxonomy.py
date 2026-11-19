@@ -41,7 +41,7 @@ def test_gtsdb_mapping_roundtrip():
     assert tax.map_gtsdb(2) == tax.by_key("R-301_50").id
     assert tax.map_gtsdb(9) == tax.by_key("R-305").id
     assert tax.map_gtsdb(16) is None
-    assert tax.map_gtsdb(40) == tax.by_key("R-403").id
+    assert tax.map_gtsdb(40) == tax.by_key("R-402").id
 
 
 def test_2025_codes_not_old_catalog():
@@ -118,3 +118,16 @@ def test_device_suffix_keeps_reference_gpu_filenames():
     assert device_suffix("GTX 1650") == ""
     assert device_suffix("AMD Radeon Graphics (ROCm)") == "_amd-radeon-graphics-rocm"
     assert device_suffix("CPU") == "_cpu"
+
+
+def test_spanish_codes_match_the_gtsdb_pictograms():
+    tax = load_taxonomy()
+    # GTSDB 40 is the roundabout (R-402), not "únicas direcciones permitidas" (R-403).
+    assert tax.by_key("R-402").gtsdb == 40
+    # GTSDB 41 is end of no-overtaking (R-502); R-506 is end of minimum speed.
+    assert tax.by_key("R-502").gtsdb == 41
+    # Double curve starting to the left and narrowing on the right only.
+    assert tax.by_key("P-14b").gtsdb == 21
+    assert tax.by_key("P-17a").gtsdb == 24
+    for old in ("R-403", "R-506", "P-14", "P-17"):
+        assert all(c.key != old for c in tax.classes)

@@ -29,13 +29,13 @@ classes:
   - {id: 17, key: P-50,      code: P-50,  panel: null, name_es: Otros peligros, display: "P-50 — Otros peligros", family: warning, gtsdb: 18}
   - {id: 18, key: P-13b,     code: P-13b, panel: null, name_es: Curva peligrosa a la izquierda, display: "P-13b — Curva peligrosa a la izquierda", family: warning, gtsdb: 19}
   - {id: 19, key: P-13a,     code: P-13a, panel: null, name_es: Curva peligrosa a la derecha, display: "P-13a — Curva peligrosa a la derecha", family: warning, gtsdb: 20}
-  - {id: 20, key: P-14,      code: P-14,  panel: null, name_es: Sucesión de curvas, display: "P-14 — Sucesión de curvas", family: warning, gtsdb: 21}
+  - {id: 20, key: P-14b,     code: P-14b, panel: null, name_es: Curvas peligrosas hacia la izquierda, display: "P-14b — Curvas peligrosas (primera a la izquierda)", family: warning, gtsdb: 21}
   - {id: 21, key: P-15,      code: P-15,  panel: null, name_es: Perfil irregular, display: "P-15 — Perfil irregular", family: warning, gtsdb: 22}
   - {id: 22, key: P-19,      code: P-19,  panel: null, name_es: Pavimento deslizante, display: "P-19 — Pavimento deslizante", family: warning, gtsdb: 23}
-  - {id: 23, key: P-17,      code: P-17,  panel: null, name_es: Estrechamiento de calzada, display: "P-17 — Estrechamiento de calzada", family: warning, gtsdb: 24}
+  - {id: 23, key: P-17a,     code: P-17a, panel: null, name_es: Estrechamiento de calzada por la derecha, display: "P-17a — Estrechamiento por la derecha", family: warning, gtsdb: 24}
   - {id: 24, key: P-18,      code: P-18,  panel: null, name_es: Obras, display: "P-18 — Obras", family: warning, gtsdb: 25}
   - {id: 25, key: P-3,       code: P-3,   panel: null, name_es: Semáforos, display: "P-3 — Semáforos", family: warning, gtsdb: 26}
-  - {id: 26, key: P-20a,     code: P-20a, panel: null, name_es: Paso para peatones, display: "P-20a — Paso para peatones", family: warning, gtsdb: 27}
+  - {id: 26, key: P-20a,     code: P-20a, panel: null, name_es: Peatones, display: "P-20a — Peatones", family: warning, gtsdb: 27}
   - {id: 27, key: P-21a,     code: P-21a, panel: null, name_es: Niños, display: "P-21a — Niños", family: warning, gtsdb: 28}
   - {id: 28, key: P-22b,     code: P-22b, panel: null, name_es: Ciclistas, display: "P-22b — Ciclistas", family: warning, gtsdb: 29}
   - {id: 29, key: R-500,     code: R-500, panel: null, name_es: Fin de prohibiciones, display: "R-500 — Fin de prohibiciones", family: restriction_end, gtsdb: 32}
@@ -43,18 +43,20 @@ classes:
   - {id: 31, key: R-400_left,  code: R-400, panel: null, name_es: Sentido obligatorio a la izquierda, display: "R-400 — Sentido obligatorio (izquierda)", family: mandatory, gtsdb: 34}
   - {id: 32, key: R-400_ahead, code: R-400, panel: null, name_es: Sentido obligatorio de frente, display: "R-400 — Sentido obligatorio (frente)", family: mandatory, gtsdb: 35}
   - {id: 33, key: R-401,     code: R-401, panel: null, name_es: Paso obligatorio por la derecha, display: "R-401 — Paso obligatorio (derecha)", family: mandatory, gtsdb: 38}
-  - {id: 34, key: R-403,     code: R-403, panel: null, name_es: Sentido giratorio obligatorio, display: "R-403 — Sentido giratorio obligatorio", family: mandatory, gtsdb: 40}
-  - {id: 35, key: R-506,     code: R-506, panel: null, name_es: Fin de adelantamiento prohibido, display: "R-506 — Fin de adelantamiento prohibido", family: restriction_end, gtsdb: 41}
+  - {id: 34, key: R-402,     code: R-402, panel: null, name_es: Sentido obligatorio en glorieta, display: "R-402 — Glorieta (sentido giratorio obligatorio)", family: mandatory, gtsdb: 40}
+  - {id: 35, key: R-502,     code: R-502, panel: null, name_es: Fin de la prohibición de adelantamiento, display: "R-502 — Fin de adelantamiento prohibido", family: restriction_end, gtsdb: 41}
   - {id: 36, key: R-301_90,  code: R-301, panel: "90",  name_es: Velocidad máxima 90,  display: "R-301 90 — Velocidad máxima", family: prohibitory, gtsdb: null}
 
 dropped_gtsdb:
+  # Todas las señales de estas clases se borran (inpainting) de las imágenes de train/val:
+  # dejarlas sin etiqueta enseñaría al detector que una señal real es fondo.
   16: "vehículos >3.5 t prohibidos — poco frecuente en GTSDB; no entra en v1"
   30: "hielo/nieve (P-34) — muy pocos ejemplos"
   31: "animales en libertad (P-24) — muy pocos ejemplos"
   36: "frente o derecha — combinada, se cubre con R-400 atómicas"
   37: "frente o izquierda — igual"
   39: "paso obligatorio izquierda — raro en GTSDB"
-  42: "fin de adelantamiento prohibido (camiones) — se cubre con R-506 genérico"
+  42: "fin de adelantamiento prohibido para camiones (R-503) — pocos ejemplos; se borra de las imágenes de train"
 
 dorie_sign_classes:
   prohibitory: [Pro]

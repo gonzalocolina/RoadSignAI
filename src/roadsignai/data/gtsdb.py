@@ -5,9 +5,10 @@ from collections import defaultdict
 from pathlib import Path
 
 import cv2
+import numpy as np
 
 from roadsignai import REPO_ROOT
-from roadsignai.io import dump_yaml
+from roadsignai.io import dump_yaml, load_yaml
 from roadsignai.taxonomy import Taxonomy, load_taxonomy
 
 GTSDB_W = 1360
@@ -47,6 +48,61 @@ def box_to_yolo(
     )
 
 
+CORRECTIONS_PATH = REPO_ROOT / "configs" / "data" / "gtsdb_corrections.yaml"
+
+
+def load_corrections(path: Path | None = None) -> dict:
+    path = path or CORRECTIONS_PATH
+    if not path.exists():
+        return {"add": [], "erase_dropped_in": []}
+    raw = load_yaml(path) or {}
+    return {"add": list(raw.get("add") or []), "erase_dropped_in": list(raw.get("erase_dropped_in") or [])}
+
+
+def read_gt_rows(root: Path, corrections: dict | None = None) -> dict[str, list[tuple[int, int, int, int, int]]]:
+    """gt.txt + manual additions, exact duplicates removed. Values: (gtsdb_id, l, t, r, b)."""
+    corrections = corrections if corrections is not None else load_corrections()
+    rows: dict[str, list[tuple[int, int, int, int, int]]] = defaultdict(list)
+    with (root / "gt.txt").open(encoding="utf-8") as handle:
+        for line in handle:
+            if not line.strip():
+                continue
+            filename, left, top, right, bottom, gtsdb_id = parse_gt_line(line)
+            rows[filename].append((gtsdb_id, left, top, right, bottom))
+    for item in corrections["add"]:
+        left, top, right, bottom = (int(v) for v in item["box"])
+        index = int(Path(item["file"]).stem)
+        if split_for_index(index) == "test":
+            raise ValueError(f"corrections must not touch the official test split: {item}")
+        rows[str(item["file"])].append((int(item["gtsdb"]), left, top, right, bottom))
+    for filename, boxes in rows.items():
+        rows[filename] = list(dict.fromkeys(boxes))
+    return rows
+
+
+def erase_boxes(
+    image,
+    boxes: list[tuple[int, int, int, int]],
+    keep: list[tuple[int, int, int, int]] | None = None,
+    pad: float = 0.25,
+):
+    """Inpaint signs we do not want the detector to learn as background.
+
+    Pixels inside `keep` (labelled signs, often on the same pole) are never touched.
+    """
+    if not boxes:
+        return image
+    h, w = image.shape[:2]
+    mask = np.zeros((h, w), dtype=np.uint8)
+    for left, top, right, bottom in boxes:
+        px = int(round((right - left) * pad))
+        py = int(round((bottom - top) * pad))
+        cv2.rectangle(mask, (max(0, left - px), max(0, top - py)), (min(w - 1, right + px), min(h - 1, bottom + py)), 255, -1)
+    for left, top, right, bottom in keep or []:
+        cv2.rectangle(mask, (left, top), (right, bottom), 0, -1)
+    return cv2.inpaint(image, mask, 7, cv2.INPAINT_TELEA)
+
+
 def _find_gtsdb_root(raw_dir: Path) -> Path:
     direct = raw_dir / "FullIJCNN2013"
     if (direct / "gt.txt").exists():
@@ -75,14 +131,15 @@ def convert_gtsdb(
         (out_dir / "images" / split).mkdir(parents=True, exist_ok=True)
         (out_dir / "labels" / split).mkdir(parents=True, exist_ok=True)
 
+    corrections = load_corrections()
+    erase_in = set() if generic else set(corrections["erase_dropped_in"])
     boxes_by_file: dict[str, list[tuple[int, int, int, int, int]]] = defaultdict(list)
-    with (root / "gt.txt").open(encoding="utf-8") as handle:
-        for line in handle:
-            if not line.strip():
-                continue
-            filename, left, top, right, bottom, gtsdb_id = parse_gt_line(line)
+    dropped_by_file: dict[str, list[tuple[int, int, int, int]]] = defaultdict(list)
+    for filename, rows in read_gt_rows(root, corrections).items():
+        for gtsdb_id, left, top, right, bottom in rows:
             mapped = 0 if generic else taxonomy.map_gtsdb(gtsdb_id)
             if mapped is None:
+                dropped_by_file[filename].append((left, top, right, bottom))
                 continue
             boxes_by_file[filename].append((mapped, left, top, right, bottom))
 
@@ -101,6 +158,9 @@ def convert_gtsdb(
         image = cv2.imread(str(ppm))
         if image is None:
             raise RuntimeError(f"Failed to read {ppm}")
+        if split in erase_in:
+            keep = [box[1:] for box in boxes_by_file.get(ppm.name, [])]
+            image = erase_boxes(image, dropped_by_file.get(ppm.name, []), keep=keep)
         h, w = image.shape[:2]
         jpg = out_dir / "images" / split / f"{stem}.jpg"
         cv2.imwrite(str(jpg), image, [int(cv2.IMWRITE_JPEG_QUALITY), 95])

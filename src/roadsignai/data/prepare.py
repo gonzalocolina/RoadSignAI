@@ -6,9 +6,13 @@ from roadsignai.data.gtsdb import convert_gtsdb
 from roadsignai.data.gtsrb import convert_gtsrb
 
 
-def prepare_all(include_classifier: bool = True) -> None:
+def prepare_all(include_classifier: bool = True, include_dfg: bool = False) -> None:
     convert_gtsdb(generic=False)
     convert_gtsdb(generic=True)
+    if include_dfg:
+        from roadsignai.data.dfg import convert_dfg
+
+        convert_dfg()
     if include_classifier:
         try:
             convert_gtsrb()
