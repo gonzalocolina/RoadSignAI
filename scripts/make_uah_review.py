@@ -115,6 +115,8 @@ aside h2:first-child { margin-top: 0; }
 .dot.miss { border: 2px solid var(--miss); }
 .dot img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .dot.has { border-style: solid; }
+.dot.other { display: grid; place-items: center; font-size: 10px; font-weight: 700; text-align: center; overflow: hidden; }
+input.code { width: 100%; margin-top: 4px; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; }
 textarea { width: 100%; min-height: 56px; font: inherit; color: inherit; background: var(--bg);
            border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
 .help { color: var(--muted); font-size: 12px; margin-top: 10px; }
@@ -174,7 +176,7 @@ kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-si
 const DATA = /*DATA*/null;
 const KEY = "roadsignai-uah-test-review-v1";
 const STATUS = { label: [["ok", "correcta"], ["class", "clase mal"], ["box", "caja mal"], ["nosign", "no es señal"], ["erase", "debería borrarse"]],
-                 erase: [["ok", "bien borrada"], ["label", "es de la taxonomía: etiquetar"]] };
+                 erase: [["ok", "bien borrada"], ["label", "es una señal: decir cuál"]] };
 const byKey = Object.fromEntries(DATA.classes.map(c => [c.key, c]));
 let state = {};
 try { state = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { state = {}; }
@@ -202,14 +204,28 @@ function visible() {
 }
 function dot(extra, key) {
   const c = key && byKey[key];
-  return `<div class="dot ${extra}${c ? " has" : ""}">${c ? `<img src="${c.icon}" alt="${key}" title="${c.name}">` : ""}</div>`;
+  if (c) return `<div class="dot ${extra} has"><img src="${c.icon}" alt="${key}" title="${c.name}"></div>`;
+  const other = key && key.startsWith("other:") ? key.slice(6) : "";
+  return `<div class="dot ${extra}${other ? " has other" : ""}" title="Fuera de la taxonomía">${other.replace(/[<>&"]/g, "")}</div>`;
 }
 function classSelect(value, onchange) {
+  // Taxonomy key, or "other:<code>" for a sign outside the taxonomy (it stays painted out).
+  const wrap = document.createElement("div");
   const s = document.createElement("select");
-  s.innerHTML = `<option value="?">¿clase?</option>` + DATA.classes.map(c => `<option value="${c.key}">${c.key} — ${c.name}</option>`).join("");
-  s.value = value || "?";
-  s.onchange = () => onchange(s.value);
-  return s;
+  s.innerHTML = `<option value="?">¿clase?</option>` + DATA.classes.map(c => `<option value="${c.key}">${c.key} — ${c.name}</option>`).join("")
+    + `<option value="other">Otra señal (fuera de la taxonomía)…</option>`;
+  const isOther = (value || "").startsWith("other:") || value === "other";
+  s.value = isOther ? "other" : (value || "?");
+  wrap.appendChild(s);
+  if (isOther) {
+    const t = document.createElement("input");
+    t.type = "text"; t.placeholder = "Código, p. ej. S-13, R-303"; t.value = (value || "").replace(/^other:?/, "");
+    t.className = "code";
+    t.onchange = () => onchange(`other:${t.value.trim().toUpperCase()}`);
+    wrap.appendChild(t);
+  }
+  s.onchange = () => onchange(s.value === "other" ? "other:" : s.value);
+  return wrap;
 }
 function svgEl(tag, attrs) {
   const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -277,6 +293,7 @@ function render() {
     if (st === "class") d.lastChild.appendChild(classSelect(r.labels[i].key, v => { r.labels[i].key = v; save(); render(); }));
     const newKey = st === "class" && byKey[r.labels[i].key] ? r.labels[i].key : null;
     if (newKey) { d.firstChild.src = byKey[newKey].icon; d.firstChild.title = `${key} → ${newKey}`; }
+    else if (st === "class" && (r.labels[i].key || "").startsWith("other:")) d.firstChild.outerHTML = dot("", r.labels[i].key);
     L.appendChild(d);
   });
   if (!im.labels.length) L.innerHTML = `<div class="n">Ninguna</div>`;
