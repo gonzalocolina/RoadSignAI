@@ -54,9 +54,13 @@ CORRECTIONS_PATH = REPO_ROOT / "configs" / "data" / "gtsdb_corrections.yaml"
 def load_corrections(path: Path | None = None) -> dict:
     path = path or CORRECTIONS_PATH
     if not path.exists():
-        return {"add": [], "erase_dropped_in": []}
+        return {"add": [], "add_taxonomy": [], "erase_dropped_in": []}
     raw = load_yaml(path) or {}
-    return {"add": list(raw.get("add") or []), "erase_dropped_in": list(raw.get("erase_dropped_in") or [])}
+    return {
+        "add": list(raw.get("add") or []),
+        "add_taxonomy": list(raw.get("add_taxonomy") or []),
+        "erase_dropped_in": list(raw.get("erase_dropped_in") or []),
+    }
 
 
 def read_gt_rows(root: Path, corrections: dict | None = None) -> dict[str, list[tuple[int, int, int, int, int]]]:
@@ -142,6 +146,13 @@ def convert_gtsdb(
                 dropped_by_file[filename].append((left, top, right, bottom))
                 continue
             boxes_by_file[filename].append((mapped, left, top, right, bottom))
+    # Taxonomy classes GTSDB never labelled (e.g. S-13), added by hand to train/val.
+    for item in corrections.get("add_taxonomy", []):
+        if split_for_index(int(Path(item["file"]).stem)) == "test":
+            raise ValueError(f"corrections must not touch the official test split: {item}")
+        left, top, right, bottom = (int(v) for v in item["box"])
+        mapped = 0 if generic else taxonomy.by_key(str(item["key"])).id
+        boxes_by_file[str(item["file"])].append((mapped, left, top, right, bottom))
 
     ppm_files = sorted(root.glob("*.ppm"))
     if not ppm_files:

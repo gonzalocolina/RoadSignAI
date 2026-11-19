@@ -69,6 +69,8 @@ COMMONS_FILES: dict[str, tuple[str, ...]] = {
     "R-401": ("Spain_traffic_signal_r401a.svg",),
     "R-402": ("Spain_traffic_signal_r402.svg",),
     "R-502": ("Spain_traffic_signal_r502.svg", "Spain_traffic_signal_R-502_(1985).svg"),
+    "S-13": ("Spain_traffic_signal_s13.svg",),
+    "R-303": ("Spain_traffic_signal_r303.svg",),
 }
 
 _USER_AGENT = "RoadSignAI/1.0 (+https://github.com/gonzalocolina/RoadSignAI) dataset builder"

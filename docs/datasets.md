@@ -20,7 +20,7 @@ python -m roadsignai.cli prepare
 
 Genera:
 
-- `data/processed/gtsdb_dgt` — 38 clases DGT, YOLO (GTSDB no tiene R-301 90 ni 40)
+- `data/processed/gtsdb_dgt` — 40 clases DGT, YOLO (GTSDB no tiene R-301 90, 40 ni R-303; S-13 añadida a mano en train/val)
 - `data/processed/uah_dgt` — si existe `data/raw/uah` (`download uah`)
 - `data/processed/gtsdb_generic` — una clase `traffic_sign`
 - `data/processed/dfg_dgt` — con `prepare --dfg`

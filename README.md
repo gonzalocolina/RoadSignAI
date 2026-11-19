@@ -28,9 +28,9 @@ Métricas y comparación: [`docs/results.md`](docs/results.md) y [`outputs/metri
 
 **Medido en GTX 1650, test GTSDB:** YOLO11s @ 640 es el mejor detector plano (**mAP50 0.626**, 73 FPS). YOLO11n 0.417 / 117 FPS; @ 960 sube a 0.454 / 81 FPS (mejor en cajas pequeñas). YOLO26n no gana. Dos etapas: recall 0.95, pero **contaminado**: GTSRB, con el que se entrenó el clasificador, contiene las señales del test de GTSDB ([auditoría](docs/dataset_audit.md#gtsrb-y-gtsdb-test-comparten-señales)).
 
-## Taxonomía (38 clases)
+## Taxonomía (40 clases)
 
-Los pesos v1 son de 36 clases; R-301 90 (id 36) y R-301 40 (id 37) se añadieron después porque GTSDB no los tiene y en vía española son comunes. No se cubre el catálogo entero. v1 se centra en señales frecuentes Vienna-compatibles con códigos **DGT 2025** (p. ej. adelantamiento prohibido = **R-305**, no el R-302 del catálogo anterior).
+Los pesos v1 son de 36 clases; R-301 90 (id 36), R-301 40 (id 37), S-13 paso de peatones (id 38) y R-303 giro a la izquierda prohibido (id 39) se añadieron después porque GTSDB no los tiene y en vía española son comunes. No se cubre el catálogo entero. v1 se centra en señales frecuentes Vienna-compatibles con códigos **DGT 2025** (p. ej. adelantamiento prohibido = **R-305**, no el R-302 del catálogo anterior).
 
 Lista completa: [`docs/taxonomy.md`](docs/taxonomy.md) y [`configs/taxonomy.yaml`](configs/taxonomy.yaml).
 
@@ -160,7 +160,7 @@ tests/       taxonomía, splits, overlay
 
 - Train principal europeo (pictogramas compatibles), no un dataset masivo propio español.
 - Señales lejanas a 640 px: fallo esperado.
-- 38 clases, no el catálogo DGT completo.
+- 40 clases, no el catálogo DGT completo.
 - Sin mediciones en hardware embebido.
 - R-301 90 solo tiene ejemplos sintéticos/dashcam; los pesos v1 no lo predicen.
 - El test oficial (GTSDB) es alemán. Hay un test español (UAH, 221 fotos, 282 cajas) pero es pequeño y de fotos, no de vídeo: `extract-frames` prepara fotogramas de dashcam propia para ampliarlo.

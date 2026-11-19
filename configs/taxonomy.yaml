@@ -1,10 +1,12 @@
 version: "2025.1"
 catalog: "Catálogo oficial de señales de la circulación (RD 465/2025)"
-n_classes: 38
+n_classes: 40
 notes: >
-  v1 cubre 38 clases frecuentes, Vienna-compatibles, alineadas al catálogo DGT 2025.
+  Cubre 40 clases frecuentes, Vienna-compatibles, alineadas al catálogo DGT 2025.
   Las variantes numéricas de R-301 son clases distintas: el dígito es la tarea.
   R-301 90 no está en GTSDB; entra porque es habitual en autovía española.
+  S-13 y R-303 (ids 38-39) entran tras revisar el test UAH: son de las señales
+  fuera de la taxonomía más vistas. DFG las trae como III-6 y II-26.
   No se cubre el catálogo completo. Códigos DGT 2025 (p. ej. adelantamiento prohibido
   es R-305, no el R-302 del catálogo anterior).
 
@@ -47,6 +49,8 @@ classes:
   - {id: 35, key: R-502,     code: R-502, panel: null, name_es: Fin de la prohibición de adelantamiento, display: "R-502 — Fin de adelantamiento prohibido", family: restriction_end, gtsdb: 41}
   - {id: 36, key: R-301_90,  code: R-301, panel: "90",  name_es: Velocidad máxima 90,  display: "R-301 90 — Velocidad máxima", family: prohibitory, gtsdb: null}
   - {id: 37, key: R-301_40,  code: R-301, panel: "40",  name_es: Velocidad máxima 40,  display: "R-301 40 — Velocidad máxima", family: prohibitory, gtsdb: null}
+  - {id: 38, key: S-13,      code: S-13,  panel: null, name_es: Situación de un paso para peatones, display: "S-13 — Paso para peatones", family: indication, gtsdb: null}
+  - {id: 39, key: R-303,     code: R-303, panel: null, name_es: Giro a la izquierda prohibido, display: "R-303 — Giro a la izquierda prohibido", family: prohibitory, gtsdb: null}
 
 dropped_gtsdb:
   # Todas las señales de estas clases se borran (inpainting) de las imágenes de train/val:
@@ -72,3 +76,4 @@ families_to_dorie:
   mandatory: Man
   priority: Oth
   restriction_end: Oth
+  indication: Oth

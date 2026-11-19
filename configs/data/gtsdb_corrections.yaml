@@ -15,6 +15,19 @@ add:
   - {file: 00516.ppm, box: [319, 516, 334, 533], gtsdb: 17, note: "small no-entry sign (val)"}
 # Exact duplicate lines (00340.ppm has the same stop sign twice) are dropped automatically.
 
+# Taxonomy classes that GTSDB never labelled. German Fussgaengerueberweg (350) is the
+# same sign as S-13; found with a blue-square colour filter and checked by eye.
+# Signs under 16 px are left alone, as in GTSDB.
+add_taxonomy:
+  - {file: 00002.ppm, box: [739, 334, 805, 401], key: S-13}
+  - {file: 00026.ppm, box: [292, 338, 367, 415], key: S-13}
+  - {file: 00059.ppm, box: [991, 387, 1049, 444], key: S-13}
+  - {file: 00231.ppm, box: [1234, 3, 1358, 140], key: S-13, note: "cut by the frame"}
+  - {file: 00235.ppm, box: [1284, 34, 1358, 124], key: S-13, note: "cut by the frame"}
+  - {file: 00235.ppm, box: [981, 192, 1033, 252], key: S-13}
+  - {file: 00259.ppm, box: [709, 436, 725, 453], key: S-13}
+  - {file: 00262.ppm, box: [1037, 144, 1181, 286], key: S-13}
+
 # Signs of GTSDB classes that are not in the taxonomy (dropped_gtsdb) are painted out
 # of train/val images. Left in place they act as "this is background" examples for
 # real signs (snow triangle vs P-19, keep-left vs R-401, end of no-overtaking for

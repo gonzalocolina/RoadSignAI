@@ -43,6 +43,9 @@ def test_repo_corrections_are_valid():
             # A sign outside the taxonomy is added only so that it gets painted out.
             split = "train" if int(Path(item["file"]).stem) < 500 else "val"
             assert split in corrections["erase_dropped_in"]
+    for item in corrections["add_taxonomy"]:
+        assert int(Path(item["file"]).stem) < 600
+        tax.by_key(item["key"])
 
 
 def test_erase_keeps_labelled_neighbours():
@@ -142,7 +145,7 @@ def test_uah_labels_are_valid():
         for key, left, top, right, bottom in entry["labels"]:
             tax.by_key(key)
             assert 0 <= left < right and 0 <= top < bottom, name
-            assert 0.33 < (right - left) / (bottom - top) < 3, (name, key)  # Cluster0006: R-400 seen edge-on
+            assert 0.25 < (right - left) / (bottom - top) < 3, (name, key)  # Rotation*: signs seen edge-on
             n += 1
         for left, top, right, bottom in entry["erase"]:
             assert left < right and top < bottom

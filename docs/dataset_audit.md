@@ -152,3 +152,9 @@ Para revisar a mano el test español: `python scripts/make_uah_review.py` genera
 ### Revisión del test UAH (2026-11-19)
 
 Las 221 imágenes se revisaron una a una: 43 el usuario y 178 subagentes Haiku. Los 64 cambios de Haiku que tocaban etiquetas de la taxonomía se volvieron a comprobar a ojo, y se descartaron o corrigieron 15. Se aplican con `scripts/apply_uah_review.py`. Resultado: test de 282 a 320 cajas. 7 fotos de Cluster no tenían ninguna etiqueta pese a tener señales grandes; 3 curvas estaban etiquetadas P-19; 19 zonas borradas eran señales legibles de la taxonomía. Las señales fuera de la taxonomía que más aparecen son S-22, S-13, R-303 y P-17. El train de la UAH se etiquetó igual y probablemente tiene los mismos huecos.
+
+### Train UAH revisado, S-13 y R-303 (2026-11-19)
+
+Las 359 fotos de train UAH se revisaron con 36 subagentes Haiku. Sus 94 cambios en clases de la taxonomía se comprobaron a ojo: se descartaron 18 y se corrigieron 2. Resultado: 38 señales que faltaban (muchas STOP, R-502, R-101 y ceda el paso grandes), 23 cajas desplazadas redibujadas y 86 señales fuera de la taxonomía que pasan a borrarse (sobre todo R-308). Train UAH pasa de 367 a 413 cajas y test de 320 a 329.
+
+S-13 (paso de peatones) y R-303 (giro a la izquierda prohibido) entran como ids 38-39: DFG III-6 / II-26, 8 pasos de peatones etiquetados a mano en GTSDB train/val (`add_taxonomy` en `gtsdb_corrections.yaml`) y las zonas borradas de UAH que el revisor marcó con ese código.
