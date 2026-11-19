@@ -113,6 +113,8 @@ aside h2:first-child { margin-top: 0; }
 .item.flag .k { color: var(--bad); }
 .dot { width: 34px; height: 34px; border-radius: 6px; border: 2px dashed var(--erase); }
 .dot.miss { border: 2px solid var(--miss); }
+.dot img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.dot.has { border-style: solid; }
 textarea { width: 100%; min-height: 56px; font: inherit; color: inherit; background: var(--bg);
            border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
 .help { color: var(--muted); font-size: 12px; margin-top: 10px; }
@@ -198,6 +200,10 @@ function visible() {
     return true;
   });
 }
+function dot(extra, key) {
+  const c = key && byKey[key];
+  return `<div class="dot ${extra}${c ? " has" : ""}">${c ? `<img src="${c.icon}" alt="${key}" title="${c.name}">` : ""}</div>`;
+}
 function classSelect(value, onchange) {
   const s = document.createElement("select");
   s.innerHTML = `<option value="?">¿clase?</option>` + DATA.classes.map(c => `<option value="${c.key}">${c.key} — ${c.name}</option>`).join("");
@@ -268,7 +274,9 @@ function render() {
       b.onclick = () => { fixing = i; render(); };
       d.lastChild.appendChild(b);
     }
-    if (st === "class") d.lastChild.appendChild(classSelect(r.labels[i].key, v => { r.labels[i].key = v; save(); }));
+    if (st === "class") d.lastChild.appendChild(classSelect(r.labels[i].key, v => { r.labels[i].key = v; save(); render(); }));
+    const newKey = st === "class" && byKey[r.labels[i].key] ? r.labels[i].key : null;
+    if (newKey) { d.firstChild.src = byKey[newKey].icon; d.firstChild.title = `${key} → ${newKey}`; }
     L.appendChild(d);
   });
   if (!im.labels.length) L.innerHTML = `<div class="n">Ninguna</div>`;
@@ -277,13 +285,13 @@ function render() {
   im.erase.forEach((b, i) => {
     const st = r.erase[i]?.status || "ok";
     const d = document.createElement("div"); d.className = `item${st !== "ok" ? " flag" : ""}`;
-    d.innerHTML = `<div class="dot"></div><div><div class="k">Zona ${i + 1}</div></div>`;
+    d.innerHTML = `${dot("", st === "label" ? r.erase[i].key : null)}<div><div class="k">Zona ${i + 1}</div></div>`;
     const sel = document.createElement("select");
     sel.innerHTML = STATUS.erase.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
     sel.value = st;
     sel.onchange = () => { r.erase[i] = { ...(r.erase[i] || {}), status: sel.value }; r.reviewed = true; save(); render(); };
     d.lastChild.appendChild(sel);
-    if (st === "label") d.lastChild.appendChild(classSelect(r.erase[i].key, v => { r.erase[i].key = v; save(); }));
+    if (st === "label") d.lastChild.appendChild(classSelect(r.erase[i].key, v => { r.erase[i].key = v; save(); render(); }));
     E.appendChild(d);
   });
   if (!im.erase.length) E.innerHTML = `<div class="n">Ninguna</div>`;
@@ -291,7 +299,7 @@ function render() {
   const M = $("misses"); M.innerHTML = "";
   r.missing.forEach((m, i) => {
     const d = document.createElement("div"); d.className = "item";
-    d.innerHTML = `<div class="dot miss"></div><div></div>`;
+    d.innerHTML = `${dot("miss", m.key)}<div></div>`;
     d.lastChild.appendChild(classSelect(m.key, v => { m.key = v; save(); render(); }));
     const del = document.createElement("button"); del.textContent = "Quitar"; del.style.marginTop = "4px";
     del.onclick = () => { r.missing.splice(i, 1); save(); render(); };
