@@ -24,7 +24,10 @@ import cv2
 
 from roadsignai import REPO_ROOT
 from roadsignai.data.gtsdb import box_to_yolo, erase_boxes
+from roadsignai.io import load_yaml
 from roadsignai.taxonomy import Taxonomy, load_taxonomy
+
+CORRECTIONS_PATH = REPO_ROOT / "configs" / "data" / "dfg_corrections.yaml"
 
 DFG_URLS = {
     "annot": "https://data.vicos.si/skokec/villard/DFG-tsd-annot-json.zip",
@@ -86,6 +89,18 @@ def _iou(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> float:
     return inter / union if union > 0 else 0.0
 
 
+def load_corrections(path: Path | None = None) -> dict[str, dict[str, list]]:
+    """{file_name: {"add": [(key, box)], "erase": [box]}} from dfg_corrections.yaml."""
+    path = path or CORRECTIONS_PATH
+    raw = (load_yaml(path) or {}) if path.exists() else {}
+    out: dict[str, dict[str, list]] = defaultdict(lambda: {"add": [], "erase": []})
+    for item in raw.get("add") or []:
+        out[str(item["file"])]["add"].append((str(item["key"]), tuple(int(v) for v in item["box"])))
+    for item in raw.get("erase") or []:
+        out[str(item["file"])]["erase"].append(tuple(int(v) for v in item["box"]))
+    return out
+
+
 def _load(path: Path) -> dict:
     with path.open(encoding="utf-8") as handle:
         return json.load(handle)
@@ -114,6 +129,7 @@ def convert_dfg(
             if ann.get("ignore"):
                 small[dfiles[ann["image_id"]]].append((dcats[ann["category_id"]], ann["bbox"]))
 
+    corrections = load_corrections()
     stats: dict[str, int] = defaultdict(int)
     for split_in, split_out in (("train", "train"), ("test", "val")):
         data = _load(raw_dir / "annot" / f"{split_in}.json")
@@ -145,6 +161,13 @@ def convert_dfg(
                 elif key is not None or _looks_like_ours(name):
                     erase.append(box)
                     stats["erased"] += 1
+            fix = corrections.get(info["file_name"]) if split_in == "train" else None
+            if fix:
+                for key, box in fix["add"]:
+                    keep.append((taxonomy.by_key(key).id, *box))
+                    stats["corrections:added"] += 1
+                erase += fix["erase"]
+                stats["corrections:erased"] += len(fix["erase"])
             image = erase_boxes(image, erase, keep=[k[1:] for k in keep])
             stem = Path(info["file_name"]).stem
             cv2.imwrite(str(out_dir / "images" / split_out / f"dfg_{stem}.jpg"), image, [int(cv2.IMWRITE_JPEG_QUALITY), 93])

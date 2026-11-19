@@ -8,6 +8,11 @@ add:
   - {file: 00096.ppm, box: [1127, 372, 1176, 420], gtsdb: 13, note: "yield sign above the labelled no-entry"}
   - {file: 00143.ppm, box: [360, 457, 379, 476], gtsdb: 2, note: "small 50 limit; detector and classifier agree"}
   - {file: 00544.ppm, box: [182, 440, 218, 478], gtsdb: 25, note: "road-works triangle on the left (val)"}
+  # Second pass (2026-11-19): every v1 detection at 1280 px with no matching label, checked at native size.
+  - {file: 00001.ppm, box: [600, 525, 614, 542], gtsdb: 39, note: "keep-left (not in taxonomy, so it is painted out)"}
+  - {file: 00102.ppm, box: [573, 496, 587, 515], gtsdb: 13, note: "small yield sign behind the cars"}
+  - {file: 00206.ppm, box: [1131, 428, 1149, 452], gtsdb: 13, note: "yield sign above the traffic light"}
+  - {file: 00516.ppm, box: [319, 516, 334, 533], gtsdb: 17, note: "small no-entry sign (val)"}
 # Exact duplicate lines (00340.ppm has the same stop sign twice) are dropped automatically.
 
 # Signs of GTSDB classes that are not in the taxonomy (dropped_gtsdb) are painted out

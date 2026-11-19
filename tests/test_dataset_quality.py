@@ -38,7 +38,11 @@ def test_repo_corrections_are_valid():
     assert set(corrections["erase_dropped_in"]) <= {"train", "val"}
     for item in corrections["add"]:
         assert int(Path(item["file"]).stem) < 600
-        assert tax.map_gtsdb(int(item["gtsdb"])) is not None
+        assert 0 <= int(item["gtsdb"]) <= 42
+        if tax.map_gtsdb(int(item["gtsdb"])) is None:
+            # A sign outside the taxonomy is added only so that it gets painted out.
+            split = "train" if int(Path(item["file"]).stem) < 500 else "val"
+            assert split in corrections["erase_dropped_in"]
 
 
 def test_erase_keeps_labelled_neighbours():
@@ -155,3 +159,18 @@ def test_r301_40_is_appended_not_inserted():
 def test_dfg_curves_are_not_swapped():
     assert DFG_TO_DGT["I-1"] == "P-13b"  # curve to the left
     assert DFG_TO_DGT["I-1.1"] == "P-13a"  # curve to the right
+
+
+def test_dfg_corrections_are_valid():
+    from roadsignai.data.dfg import load_corrections
+
+    tax = load_taxonomy()
+    fixes = load_corrections()
+    assert fixes, "dfg_corrections.yaml should list at least one fix"
+    for name, fix in fixes.items():
+        assert name.endswith(".jpg")
+        for key, (left, top, right, bottom) in fix["add"]:
+            tax.by_key(key)
+            assert 0 <= left < right <= 1920 and 0 <= top < bottom <= 1080
+        for left, top, right, bottom in fix["erase"]:
+            assert 0 <= left < right <= 1920 and 0 <= top < bottom <= 1080

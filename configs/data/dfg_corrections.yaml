@@ -1,0 +1,13 @@
+# Manual fixes to the DFG annotations, applied by convert_dfg (train images only).
+# Found on 2026-11-19 by running the v1 detector at 1280 px over a 400-image sample
+# of DFG train and checking each detection with no matching label at native size.
+# Boxes are left;top;right;bottom in 1920x1080 pixels; keys are taxonomy keys.
+add:
+  - {file: 0005980.jpg, box: [996, 516, 1021, 541], key: R-1, note: "yield sign by the road edge"}
+  - {file: 0000086.jpg, box: [380, 258, 420, 297], key: R-1, note: "40 px yield sign above a traffic light"}
+  - {file: 0001124.jpg, box: [577, 276, 595, 293], key: R-2, note: "small stop sign"}
+# Lookalikes that DFG left unlabelled: painted out like the unmapped categories.
+erase:
+  - {file: 0005720.jpg, box: [1029, 511, 1054, 535], note: "warning triangle, symbol unreadable (hump?)"}
+  - {file: 0007003.jpg, box: [1158, 480, 1193, 517], note: "no motor vehicles (not in taxonomy), above the labelled bus panel"}
+# Left as they are (0007133.jpg): grey inverted triangles with no red rim (backs of yield signs).

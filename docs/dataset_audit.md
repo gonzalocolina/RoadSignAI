@@ -131,3 +131,20 @@ Cada caja ≥ 20 px de DFG y de UAH se pasó por el clasificador GTSRB; los desa
 ### Cajas reales de train por clase (GTSDB + UAH + DFG)
 
 Por debajo de 40 quedan R-301_20 (7), R-501_80 (17), R-301_100 (38), P-20a (3), R-400_left (30) y R-301_90 (1): dependen de los sintéticos. Detalle en `outputs/metrics/dataset_stats.json`.
+
+### Señales sin etiquetar (2026-11-19)
+
+El detector v1 se pasó a 1280 px por GTSDB train+val (600 imágenes), UAH train+test (580), 400 de DFG train y 300 sintéticas. Las 110 detecciones con confianza ≥ 0,35 que no coincidían con ninguna etiqueta se miraron a ojo, a tamaño nativo:
+
+| fuente | imágenes | detecciones sin etiqueta | señales reales sin etiquetar |
+|---|---:|---:|---:|
+| GTSDB train+val | 600 | 41 | 4 |
+| UAH | 580 | 22 | 0 |
+| DFG (muestra) | 400 | 37 | 5 (1 dudosa: trasera de ceda el paso) |
+| sintéticas (muestra) | 300 | 10 | 0 |
+
+El resto eran farolas, semáforos, logotipos, traseras de señales, señales < 16 px (GTSDB no las etiqueta) o señales fuera de la taxonomía, que deben quedarse sin etiqueta. Todas las que faltaban son pequeñas (17–40 px en la imagen original). La tasa es de ~1 % de las cajas en GTSDB y de ~2 % en DFG, aunque es una cota inferior: el v1 solo encuentra lo que sabe ver.
+
+Corregido: 4 entradas nuevas en `configs/data/gtsdb_corrections.yaml` (un sentido obligatorio a la izquierda, que se borra por estar fuera de la taxonomía, 2 ceda el paso y 1 dirección prohibida) y un fichero nuevo, `configs/data/dfg_corrections.yaml`, con 3 añadidas (2 R-1, 1 R-2) y 2 borradas (triángulo ilegible, prohibición para vehículos de motor). Los sintéticos se regeneraron porque usan GTSDB train como fondo.
+
+Para revisar a mano el test español: `python scripts/make_uah_review.py` genera `outputs/review/uah_test_review.html` (local, sin publicar; la UAH no tiene licencia).
