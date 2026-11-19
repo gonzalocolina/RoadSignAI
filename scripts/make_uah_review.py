@@ -94,6 +94,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; pa
 .box.miss { stroke: var(--miss); stroke-width: 3; }
 .tag { font: 600 22px system-ui, sans-serif; paint-order: stroke; stroke: #000; stroke-width: 4px; pointer-events: none; }
 .tag.label { fill: #b8f5cf; } .tag.flag { fill: #ffc4c4; } .tag.erase { fill: #ddd; } .tag.miss { fill: #ffd38a; }
+.stage.fixing { outline: 3px solid var(--miss); }
 .lens { position: absolute; right: 10px; bottom: 10px; width: 260px; height: 260px; border: 2px solid #fff;
         border-radius: 6px; background: #000; pointer-events: none; display: none; }
 .nav { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
@@ -161,6 +162,7 @@ kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-si
     <div class="help">
       Verde: etiqueta. Gris discontinuo: se borra (fuera de la taxonomía o ilegible).
       Haz clic en una caja para marcarla mal. Arrastra sobre la foto para marcar una señal que falta.
+      Caja desajustada: elige «caja mal» y arrastra la caja buena (el marco se pone naranja mientras tanto).
       La lupa sigue al ratón. <kbd>←</kbd> <kbd>→</kbd> navegar · <kbd>Enter</kbd> todo bien.
       El progreso se guarda en este navegador; al terminar pulsa «Exportar JSON».
     </div>
@@ -176,7 +178,7 @@ let state = {};
 try { state = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { state = {}; }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
 const $ = id => document.getElementById(id);
-let idx = 0, drag = null;
+let idx = 0, drag = null, fixing = null;  // fixing: index of the label whose box is being redrawn
 
 function rec(name) {
   if (!state[name]) state[name] = { reviewed: false, labels: {}, erase: {}, missing: [], note: "" };
@@ -242,6 +244,8 @@ function render() {
     addBox(b, `erase${st !== "ok" ? " flag" : ""}`, st !== "ok" ? "¡etiquetar!" : "", () => toggle("erase", i, "label"));
   });
   r.missing.forEach(m => addBox(m.box, "miss", `falta ${m.key || "?"}`, null));
+  im.labels.forEach(([key], i) => { if (r.labels[i]?.box) addBox(r.labels[i].box, "miss", `nueva ${key}`, null); });
+  $("stage").classList.toggle("fixing", fixing !== null);
 
   const L = $("labels"); L.innerHTML = "";
   im.labels.forEach(([key], i) => {
@@ -251,8 +255,19 @@ function render() {
     const sel = document.createElement("select");
     sel.innerHTML = STATUS.label.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
     sel.value = st;
-    sel.onchange = () => { r.labels[i] = { ...(r.labels[i] || {}), status: sel.value }; r.reviewed = true; save(); render(); };
+    sel.onchange = () => {
+      r.labels[i] = { ...(r.labels[i] || {}), status: sel.value };
+      if (sel.value !== "box") delete r.labels[i].box;
+      fixing = sel.value === "box" ? i : null;
+      r.reviewed = true; save(); render();
+    };
     d.lastChild.appendChild(sel);
+    if (st === "box") {
+      const b = document.createElement("button"); b.style.marginTop = "4px";
+      b.textContent = fixing === i ? "Arrastra la caja buena en la foto…" : (r.labels[i].box ? "Volver a dibujar" : "Dibujar caja buena");
+      b.onclick = () => { fixing = i; render(); };
+      d.lastChild.appendChild(b);
+    }
     if (st === "class") d.lastChild.appendChild(classSelect(r.labels[i].key, v => { r.labels[i].key = v; save(); }));
     L.appendChild(d);
   });
@@ -299,6 +314,7 @@ function stats() {
   });
 }
 function move(step) {
+  fixing = null;
   const v = visible(); if (!v.length) return;
   const pos = v.findIndex(i => i >= idx + (step > 0 ? 1 : 0));
   let next;
@@ -328,6 +344,8 @@ window.addEventListener("mouseup", ev => {
   const [x0, y0] = drag.start, [x1, y1] = toImage(ev); drag = null;
   if (Math.abs(x1 - x0) < 6 || Math.abs(y1 - y0) < 6) { render(); return; }
   const r = rec(DATA.images[idx].name);
+  const box = [Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)];
+  if (fixing !== null) { r.labels[fixing].box = box; fixing = null; r.reviewed = true; save(); render(); return; }
   r.missing.push({ box: [Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)], key: "?" });
   r.reviewed = true; save(); render();
 });
