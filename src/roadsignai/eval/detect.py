@@ -57,6 +57,8 @@ def eval_detect(
     name = Path(weights).stem
     if name in {"best", "last"}:
         name = Path(weights).resolve().parent.parent.name
+    if Path(data_yaml).stem != "gtsdb_dgt":  # keep GTSDB names as they were; tag other test sets
+        name = f"{name}_{Path(data_yaml).stem}"
     dump_json(REPO_ROOT / "outputs" / "metrics" / f"{name}_{split}.json", metrics)
     return metrics
 

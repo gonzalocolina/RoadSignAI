@@ -4,6 +4,19 @@
 
 Hardware de medida: **NVIDIA GeForce GTX 1650 Laptop, 3707 MiB visibles**. No es un ADAS. No hay placa edge.
 
+## YOLO11s @ 640 con el dataset revisado (`yolo11s_mc_aug`, 40 clases, ROCm 680M)
+
+Train: GTSDB train + UAH train revisado + sintéticos SVG (2222 imágenes). Parada temprana en la época 58; mejor época 22. Intervalos al 95 % por bootstrap de imágenes (`eval --bootstrap 1000`).
+
+| test | modelo | mAP50 [IC95] | mAP50-95 [IC95] | cajas |
+|---|---|---|---|---:|
+| GTSDB (300 img) | v1 `yolo11s_mc_640` | 0.626 [0.598, 0.709] | 0.501 [0.481, 0.575] | 349 |
+| GTSDB (300 img) | `yolo11s_mc_aug` | **0.828** [0.792, 0.895] | **0.718** [0.686, 0.782] | 349 |
+| UAH España (221 img) | v1 `yolo11s_mc_640` | 0.298 [0.270, 0.380] | 0.245 [0.218, 0.313] | 299* |
+| UAH España (221 img) | `yolo11s_mc_aug` | **0.740** [0.691, 0.813] | **0.595** [0.553, 0.659] | 329 |
+
+\* v1 no predice R-301 90/40, S-13 ni R-303: Ultralytics ignora esas cajas para v1. El test UAH es de las mismas campañas de fotos que el train UAH (categorías distintas), así que no es un test de otra cámara. Clases más flojas en UAH: límites R-301 (los números se confunden), P-20a y P-17a (1 caja cada una).
+
 ## Comparación (test GTSDB, 36 clases salvo nota)
 
 | experimento | mAP50 | mAP50-95 | AP small | FPS FP32 | tamaño |
