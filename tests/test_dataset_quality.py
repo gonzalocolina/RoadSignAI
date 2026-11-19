@@ -142,7 +142,7 @@ def test_uah_labels_are_valid():
         for key, left, top, right, bottom in entry["labels"]:
             tax.by_key(key)
             assert 0 <= left < right and 0 <= top < bottom, name
-            assert 0.4 < (right - left) / (bottom - top) < 2.5, (name, key)
+            assert 0.33 < (right - left) / (bottom - top) < 3, (name, key)  # Cluster0006: R-400 seen edge-on
             n += 1
         for left, top, right, bottom in entry["erase"]:
             assert left < right and top < bottom

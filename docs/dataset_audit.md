@@ -148,3 +148,7 @@ El resto eran farolas, semáforos, logotipos, traseras de señales, señales < 1
 Corregido: 4 entradas nuevas en `configs/data/gtsdb_corrections.yaml` (un sentido obligatorio a la izquierda, que se borra por estar fuera de la taxonomía, 2 ceda el paso y 1 dirección prohibida) y un fichero nuevo, `configs/data/dfg_corrections.yaml`, con 3 añadidas (2 R-1, 1 R-2) y 2 borradas (triángulo ilegible, prohibición para vehículos de motor). Los sintéticos se regeneraron porque usan GTSDB train como fondo.
 
 Para revisar a mano el test español: `python scripts/make_uah_review.py` genera `outputs/review/uah_test_review.html` (local, sin publicar; la UAH no tiene licencia).
+
+### Revisión del test UAH (2026-11-19)
+
+Las 221 imágenes se revisaron una a una: 43 el usuario y 178 subagentes Haiku. Los 64 cambios de Haiku que tocaban etiquetas de la taxonomía se volvieron a comprobar a ojo, y se descartaron o corrigieron 15. Se aplican con `scripts/apply_uah_review.py`. Resultado: test de 282 a 320 cajas. 7 fotos de Cluster no tenían ninguna etiqueta pese a tener señales grandes; 3 curvas estaban etiquetadas P-19; 19 zonas borradas eran señales legibles de la taxonomía. Las señales fuera de la taxonomía que más aparecen son S-22, S-13, R-303 y P-17. El train de la UAH se etiquetó igual y probablemente tiene los mismos huecos.
