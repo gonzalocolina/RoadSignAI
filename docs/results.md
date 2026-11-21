@@ -11,11 +11,15 @@ Train: GTSDB train + UAH train revisado + sintéticos SVG (2222 imágenes). Para
 | test | modelo | mAP50 [IC95] | mAP50-95 [IC95] | cajas |
 |---|---|---|---|---:|
 | GTSDB (300 img) | v1 `yolo11s_mc_640` | 0.626 [0.598, 0.709] | 0.501 [0.481, 0.575] | 349 |
-| GTSDB (300 img) | `yolo11s_mc_aug` | **0.828** [0.792, 0.895] | **0.718** [0.686, 0.782] | 349 |
+| GTSDB (300 img) | `yolo11s_mc_aug` | 0.828 [0.792, 0.895] | 0.718 [0.686, 0.782] | 349 |
+| GTSDB (300 img) | `yolo11s_mc_aug_dfg` | **0.884** [0.859, 0.950] | **0.768** [0.746, 0.834] | 349 |
 | UAH España (221 img) | v1 `yolo11s_mc_640` | 0.298 [0.270, 0.380] | 0.245 [0.218, 0.313] | 299* |
-| UAH España (221 img) | `yolo11s_mc_aug` | **0.740** [0.691, 0.813] | **0.595** [0.553, 0.659] | 329 |
+| UAH España (221 img) | `yolo11s_mc_aug` | 0.740 [0.691, 0.813] | 0.595 [0.553, 0.659] | 329 |
+| UAH España (221 img) | `yolo11s_mc_aug_dfg` | **0.795** [0.747, 0.847] | **0.639** [0.593, 0.689] | 329 |
 
 \* v1 no predice R-301 90/40, S-13 ni R-303: Ultralytics ignora esas cajas para v1. El test UAH es de las mismas campañas de fotos que el train UAH (categorías distintas), así que no es un test de otra cámara. Clases más flojas en UAH: límites R-301 (los números se confunden), P-20a y P-17a (1 caja cada una).
+
+`yolo11s_mc_aug_dfg` añade DFG train (5254 imágenes, CC BY-NC-SA: pesos no comerciales); 80 épocas, mejor época 61. Bootstrap pareado frente a `yolo11s_mc_aug` (mismos remuestreos): GTSDB mAP50 +0.061 [+0.021, +0.106]; UAH +0.047 [−0.002, +0.094]. Mejora clara en GTSDB y probable en UAH. Siguen flojos los números de R-301 en UAH (30, 90, 100 por debajo de 0.5).
 
 ## Comparación (test GTSDB, 36 clases salvo nota)
 
