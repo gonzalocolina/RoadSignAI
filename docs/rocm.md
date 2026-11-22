@@ -5,6 +5,7 @@ Ryzen 5 6600H + Radeon 680M (gfx1035, sin soporte oficial en ROCm), 16 GB compar
 ## Lo que ya hace `roadsignai`
 
 - Fija `HSA_OVERRIDE_GFX_VERSION=10.3.0`. Sin esa variable, la GPU se cierra con un *segmentation fault*.
+- En APUs fija `HSA_ENABLE_SDMA=0`. El motor de copias SDMA se colgaba de vez en cuando (`ring sdma0 timeout` en `dmesg`). El driver reiniciaba la GPU y el proceso moría con `hipErrorLaunchFailure`. Sin SDMA, las copias CPU↔GPU las hacen kernels de la propia GPU. Como la memoria es compartida, no se pierde ancho de banda.
 - Arranca los workers con `forkserver`. Con `fork`, cada dataloader se quedaba bloqueado 2–4 min (3 épocas: de 736 s con `fork` a 101 s).
 
 ## `tune-gpu`

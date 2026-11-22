@@ -5,6 +5,10 @@ Measured on the Radeon 680M iGPU (gfx1035, RDNA2), torch 2.14.1+rocm7.2; see doc
 * The ROCm torch wheels ship RDNA2 kernels only for gfx1030. Without
   HSA_OVERRIDE_GFX_VERSION=10.3.0 a gfx1031-gfx1036 card segfaults on first use
   instead of raising a readable error.
+* The SDMA copy engine hangs now and then on the 680M (`ring sdma0 timeout` in
+  dmesg, 2026-11-22, during video inference); the driver resets the GPU and the
+  process dies with hipErrorLaunchFailure. HSA_ENABLE_SDMA=0 moves host<->device
+  copies to blit kernels. An APU shares system RAM, so SDMA buys no bandwidth.
 * Dataloader workers forked after HIP is initialised stall the first batch for
   2-4 minutes, and again for every validation loader. forkserver workers start in
   seconds and give identical losses.
@@ -21,13 +25,17 @@ KFD_NODES = Path("/sys/class/kfd/kfd/topology/nodes")
 RDNA2_OVERRIDE = "10.3.0"
 
 
-def parse_gfx_target(properties: str) -> int:
-    """gfx_target_version from a KFD node properties file; 0 for CPU nodes."""
+def parse_property(properties: str, name: str) -> int | None:
     for line in properties.splitlines():
         key, _, value = line.partition(" ")
-        if key == "gfx_target_version":
+        if key == name:
             return int(value)
-    return 0
+    return None
+
+
+def parse_gfx_target(properties: str) -> int:
+    """gfx_target_version from a KFD node properties file; 0 for CPU nodes."""
+    return parse_property(properties, "gfx_target_version") or 0
 
 
 def gfx_name(target: int) -> str:
@@ -36,16 +44,22 @@ def gfx_name(target: int) -> str:
     return f"gfx{major}{minor}{step:x}"
 
 
-def amd_gpu_targets(nodes: Path = KFD_NODES) -> list[int]:
-    targets = []
+def amd_gpu_nodes(nodes: Path = KFD_NODES) -> list[tuple[int, bool]]:
+    """(gfx target, is_apu) per GPU node. An APU reports no local memory."""
+    found = []
     for props in sorted(nodes.glob("*/properties")):
         try:
-            target = parse_gfx_target(props.read_text())
+            text = props.read_text()
         except OSError:
             continue
+        target = parse_gfx_target(text)
         if target:
-            targets.append(target)
-    return targets
+            found.append((target, parse_property(text, "local_mem_size") == 0))
+    return found
+
+
+def amd_gpu_targets(nodes: Path = KFD_NODES) -> list[int]:
+    return [target for target, _ in amd_gpu_nodes(nodes)]
 
 
 def needs_rdna2_override(target: int) -> bool:
@@ -89,13 +103,17 @@ def tune_miopen(exp_path: Path) -> Path:
 
 def configure(nodes: Path = KFD_NODES) -> dict[str, str]:
     """Apply the ROCm settings this machine needs. Returns what was changed."""
-    targets = amd_gpu_targets(nodes)
-    if not targets:
+    gpus = amd_gpu_nodes(nodes)
+    if not gpus:
         return {}
+    targets = [target for target, _ in gpus]
     changed: dict[str, str] = {}
     if "HSA_OVERRIDE_GFX_VERSION" not in os.environ and any(needs_rdna2_override(t) for t in targets):
         os.environ["HSA_OVERRIDE_GFX_VERSION"] = RDNA2_OVERRIDE
         changed["HSA_OVERRIDE_GFX_VERSION"] = f"{RDNA2_OVERRIDE} ({gfx_name(targets[0])} -> gfx1030)"
+    if "HSA_ENABLE_SDMA" not in os.environ and any(apu for _, apu in gpus):
+        os.environ["HSA_ENABLE_SDMA"] = "0"
+        changed["HSA_ENABLE_SDMA"] = "0 (APU: blit-kernel copies, SDMA ring hangs)"
     if sys.platform.startswith("linux") and multiprocessing.get_start_method(allow_none=True) is None:
         multiprocessing.set_start_method("forkserver")
         changed["multiprocessing"] = "forkserver"
