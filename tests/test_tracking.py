@@ -43,7 +43,7 @@ def test_confirmed_track_survives_missed_frames():
 
 
 def test_class_majority_vote_and_stable_id_across_bytetrack_fragment():
-    sm = TrackSmoother(fps=30, min_hits=3, max_age=8, min_conf=0.4, window=8)
+    sm = TrackSmoother(fps=30, min_hits=3, max_age=8, min_conf=0.4)
     shape = (720, 1280)
     box = (200, 200, 260, 260)
     for i in range(4):
@@ -83,15 +83,97 @@ def test_time_and_visibility_gate():
         assert sparse.update([], frame_shape=shape) == []
 
 
-def test_class_hysteresis_holds_a_near_tie():
-    sm = TrackSmoother(fps=30, min_hits=1, window=24, min_conf=0.2)
+def test_shown_class_changes_only_for_an_absolute_majority():
+    sm = TrackSmoother(fps=30, min_hits=1, min_conf=0.2)
     shape = (720, 1280)
     box = (200, 200, 260, 260)
     for _ in range(6):
         shown = sm.update([_det(box, class_id=3)], frame_shape=shape)
     assert shown[0].class_id == 3
-    for _ in range(7):
+    for _ in range(6):  # a tie does not change what is on screen
         shown = sm.update([_det(box, class_id=5, track_id=1)], frame_shape=shape)
     assert shown[0].class_id == 3
     shown = sm.update([_det(box, class_id=5, track_id=1)], frame_shape=shape)
     assert shown[0].class_id == 5
+
+
+SHAPE = (1080, 1920)  # 640 input: 3 frame px = 1 model px
+
+
+def _approach_conf(sm, steps, x=900, y=400, track_id=1):
+    shown = []
+    for class_id, side, conf in steps:
+        shown = sm.update(
+            [_det((x, y, x + side, y + side), class_id=class_id, conf=conf, track_id=track_id)], SHAPE
+        )
+    return shown
+
+
+def test_confident_frames_outvote_unsure_guesses():
+    sm = TrackSmoother(fps=30, min_hits=1, min_conf=0.2)
+    # 20 unsure "60" frames, then 6 confident "90" frames
+    shown = _approach_conf(sm, [(3, 60, 0.4)] * 20 + [(36, 60, 0.9)] * 6)
+    assert shown[0].class_id == 36
+    assert shown[0].label.startswith("R-301 90")
+
+
+def test_label_goes_family_then_code_then_class():
+    sm = TrackSmoother(fps=30, min_hits=1, min_conf=0.2)
+    # unsure and split between speed limits: family only
+    shown = _approach_conf(sm, [(3, 30, 0.5), (5, 30, 0.5)] * 3)
+    assert shown[0].label == "Prohibición"
+    # confident it is a speed limit, still split 60/80: the code, not a number
+    shown = _approach_conf(sm, [(3, 60, 0.85), (5, 60, 0.85)] * 3)
+    assert shown[0].label == "R-301 — Velocidad máxima"
+    # one number wins clearly
+    shown = _approach_conf(sm, [(5, 75, 0.9)] * 12)
+    assert shown[0].label.startswith("R-301 80")
+    # a few late misreads do not demote or flip the label
+    shown = _approach_conf(sm, [(3, 75, 0.9), (7, 75, 0.9)])
+    assert shown[0].label.startswith("R-301 80")
+
+
+def test_box_is_hidden_soon_after_the_last_detection():
+    sm = TrackSmoother(fps=30, min_hits=1, min_conf=0.2)  # hold 0.25 s = 8 frames, alive 1 s
+    _approach_conf(sm, [(3, 90, 0.8)] * 5)
+    held = [len(sm.update([], SHAPE)) for _ in range(12)]
+    assert held[:8] == [1] * 8 and held[8:] == [0] * 4
+    # still alive: the sign comes back under the same id
+    shown = sm.update([_det((900, 400, 990, 490), track_id=1)], SHAPE)
+    assert shown[0].track_id == 1
+
+
+def test_coasting_box_at_the_edge_is_hidden():
+    sm = TrackSmoother(fps=30, min_hits=1, min_conf=0.2)
+    for x in (1700, 1750, 1800, 1830):  # a sign leaving on the right
+        shown = sm.update([_det((x, 400, x + 90, 490))], SHAPE)
+    assert len(shown) == 1
+    assert sm.update([], SHAPE) == []  # extrapolated into the border
+
+
+def test_two_boxes_on_one_sign_become_one_track():
+    sm = TrackSmoother(fps=30, min_hits=1, min_conf=0.2)
+    box = (900, 400, 990, 490)
+    for _ in range(4):
+        shown = sm.update(
+            [_det(box, class_id=3, conf=0.5, track_id=1), _det(box, class_id=36, conf=0.6, track_id=2)],
+            SHAPE,
+        )
+        assert len(shown) == 1
+    assert shown[0].track_id == 1
+    assert shown[0].class_id == 36  # votes pooled, higher confidence wins
+    # the tracker drops id 1 and keeps id 2: same track
+    shown = sm.update([_det(box, class_id=36, track_id=2)], SHAPE)
+    assert [d.track_id for d in shown] == [1]
+
+
+def test_early_blip_does_not_block_confirmation():
+    sm = TrackSmoother(fps=30, min_conf=0.2)  # 0.3 s at >= 50% visibility
+    box = (900, 400, 990, 490)
+    sm.update([_det(box)], SHAPE)
+    for _ in range(20):
+        sm.update([], SHAPE)
+    shown = []
+    for _ in range(10):
+        shown = sm.update([_det(box)], SHAPE)
+    assert len(shown) == 1

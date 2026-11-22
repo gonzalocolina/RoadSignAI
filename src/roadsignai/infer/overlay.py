@@ -32,7 +32,6 @@ def draw_detections(
     dets: list[OverlayDet],
     taxonomy: Taxonomy | None = None,
     fps: float | None = None,
-    subtitle: str | None = None,
 ) -> np.ndarray:
     taxonomy = taxonomy or load_taxonomy()
     out = frame.copy()
@@ -65,13 +64,9 @@ def draw_detections(
             cv2.LINE_AA,
         )
 
-    hud = []
     if fps is not None:
-        hud.append(f"{fps:.1f} FPS")
-    if subtitle:
-        hud.append(subtitle)
-    if hud:
-        banner = "  |  ".join(hud)
-        cv2.rectangle(out, (8, 8), (8 + 18 * len(banner), 40), (0, 0, 0), -1)
-        cv2.putText(out, banner, (14, 32), font, 0.7, (255, 255, 255), 2, cv2.LINE_AA)
+        banner = f"{fps:.1f} FPS"
+        (bw, bh), base = cv2.getTextSize(banner, font, 0.7, 2)
+        cv2.rectangle(out, (8, 8), (20 + bw, 20 + bh + base), (0, 0, 0), -1)
+        cv2.putText(out, banner, (14, 14 + bh), font, 0.7, (255, 255, 255), 2, cv2.LINE_AA)
     return out

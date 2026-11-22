@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-from collections import Counter, deque
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -47,39 +46,61 @@ def _size_ok(
     return (w * h) <= max_area_frac * fw * fh
 
 
+# Display levels: the label only gets more specific as the sign gets readable.
+LEVEL_NONE, LEVEL_FAMILY, LEVEL_CODE, LEVEL_CLASS = 0, 1, 2, 3
+
+FAMILY_LABEL = {
+    "prohibitory": "Prohibición",
+    "warning": "Peligro",
+    "mandatory": "Obligación",
+    "priority": "Prioridad",
+    "restriction_end": "Fin de restricción",
+    "indication": "Indicación",
+}
+UNKNOWN_LABEL = "Señal"
+
+
+def _common_words(names: list[str]) -> str:
+    words = [n.split() for n in names]
+    out = []
+    for group in zip(*words):
+        if len(set(group)) != 1:
+            break
+        out.append(group[0])
+    return " ".join(out)
+
+
+def code_labels(taxonomy: Taxonomy) -> dict[str, str]:
+    """'R-301' -> 'R-301 — Velocidad máxima': the name the classes of a code share."""
+    by_code: dict[str, list[str]] = {}
+    for c in taxonomy.classes:
+        by_code.setdefault(c.code, []).append(c.name_es)
+    labels = {}
+    for code, names in by_code.items():
+        shared = _common_words(names) if len(names) > 1 else names[0]
+        labels[code] = f"{code} — {shared or names[0]}"
+    return labels
+
+
 @dataclass
 class _Track:
     tid: int
     xyxy: np.ndarray
     velocity: np.ndarray
-    class_hist: deque[int]
+    votes: dict[int, float]
     conf: float
     hits: int = 1
     missed: int = 0
     first_frame: int = 0
-    tracker_id: int | None = None
+    tracker_ids: set[int] = field(default_factory=set)
     confirmed: bool = False
-    displayed_class: int | None = None
+    level: int = LEVEL_NONE
+    shown_key: str | None = None
+    shown_class: int | None = None
+    readable_hits: int = 0
 
-    def voted_class(self, lead_ratio: float) -> int:
-        """Majority class, with hysteresis so a near-tie does not flip the label."""
-        votes = Counter(self.class_hist)
-        leading, leading_n = votes.most_common(1)[0]
-        shown = self.displayed_class
-        if shown is None or shown == leading:
-            self.displayed_class = leading
-            return leading
-        total = sum(votes.values())
-        required = max(1, round(total * lead_ratio))
-        if leading_n - votes[shown] < required:
-            return shown
-        self.displayed_class = leading
-        return leading
-
-
-# A challenger must lead the displayed class by this fraction of votes in the
-# window. A one-frame flip between two close codes no longer changes the label.
-_CLASS_SWITCH_LEAD_RATIO = 0.15
+    def vote(self, class_id: int, weight: float) -> None:
+        self.votes[class_id] = self.votes.get(class_id, 0.0) + weight
 
 
 class TrackSmoother:
@@ -89,15 +110,27 @@ class TrackSmoother:
     box. This layer decides what is drawn:
     - a track must last `min_track_seconds` and be visible for `min_visibility_ratio`
       of that span before it is shown (or `min_hits` frames, when set explicitly)
-    - coasting (`max_age`) so a brief miss does not hide a real sign
-    - IoU re-association when the tracker assigns a new id
-    - class vote with hysteresis, and EMA on the box
+    - a track stays alive `max_age` frames after a miss so the detector can pick it
+      up again, but is drawn only `display_hold` seconds after its last detection,
+      and never while it coasts against the frame edge (the sign has gone past)
+    - class vote over the whole track, weighted by confidence to the `conf_power`
+      and mildly by size. On the Spanish videos a box at conf >= 0.85 names the
+      right class 88-100% of the time even at 8-15 model px; below 0.5 it is
+      27-54% at any size, so confidence, not size, decides
+    - the label only gets more specific: family ("Peligro"), then the code
+      ("R-301 — Velocidad máxima"), then the class ("R-301 90"). Each level needs one
+      candidate with `label_share` of the vote; code and class also need the sign
+      read `min_readable` times at `read_conf` or more (and `read_side` model px).
+      A shown label is replaced only when another candidate wins an absolute
+      majority (`switch_share`) of the whole-track vote, so a split vote keeps
+      what is on screen
+    - boxes on the same sign (per-class NMS keeps a 60 and a 90 on one disc, or the
+      tracker re-ids it) fold into one track and pool their votes
     - aspect / max-area gates against billboards; no minimum side, so far signs stay
     """
 
     def __init__(
         self,
-        window: int = 12,
         taxonomy: Taxonomy | None = None,
         fps: float = 30.0,
         min_hits: int | None = None,
@@ -111,9 +144,16 @@ class TrackSmoother:
         max_area_frac: float = 0.18,
         min_track_seconds: float = 0.30,
         min_visibility_ratio: float = 0.50,
-        class_switch_lead: float = _CLASS_SWITCH_LEAD_RATIO,
+        display_hold: float = 0.25,
+        merge_iou: float = 0.45,
+        input_size: int = 640,
+        read_side: float = 8.0,
+        read_conf: float = 0.8,
+        conf_power: float = 4.0,
+        label_share: float = 0.7,
+        switch_share: float = 0.5,
+        min_readable: int = 3,
     ) -> None:
-        self.window = window
         self.taxonomy = taxonomy or load_taxonomy()
         self.fps = max(1e-6, float(fps))
         self.min_conf = min_conf
@@ -126,11 +166,21 @@ class TrackSmoother:
         self.min_hits = min_hits
         self.min_track_seconds = min_track_seconds
         self.min_visibility_ratio = min_visibility_ratio
-        self.class_switch_lead = class_switch_lead
         self.max_age = max_age if max_age is not None else max(8, int(round(self.fps * 1.0)))
+        self.hold_frames = max(2, int(round(self.fps * display_hold)))
+        self.merge_iou = merge_iou
+        self.input_size = input_size
+        self.read_side = read_side
+        self.read_conf = read_conf
+        self.conf_power = conf_power
+        self.label_share = label_share
+        self.switch_share = switch_share
+        self.min_readable = min_readable
+        self._code_label = code_labels(self.taxonomy)
         self._tracks: dict[int, _Track] = {}
         self._next_id = 1
         self._frame = -1
+        self._shape: tuple[int, int] | None = None
 
     def smooth(
         self,
@@ -146,56 +196,55 @@ class TrackSmoother:
     ) -> list[OverlayDet]:
         self._frame += 1
         shape = (int(frame_shape[0]), int(frame_shape[1])) if frame_shape is not None else None
+        self._shape = shape
         incoming = [d for d in dets if self._accept(d, shape)]
-        assigned_tracks: set[int] = set()
-        unused = list(range(len(incoming)))
+        assigned: set[int] = set()
 
-        # 1) stick to the same tracker id when it is still alive
-        still: list[int] = []
-        for di in unused:
-            det = incoming[di]
-            if det.track_id is None:
-                still.append(di)
-                continue
-            hit = None
-            for tid, tr in self._tracks.items():
-                if tid in assigned_tracks:
-                    continue
-                if tr.tracker_id == det.track_id:
-                    hit = tid
-                    break
-            if hit is None:
-                still.append(di)
-                continue
-            self._observe(self._tracks[hit], det)
-            assigned_tracks.add(hit)
+        # 1) stick to the track that already owns this tracker id
+        still: list[OverlayDet] = []
+        for det in incoming:
+            owner = None
+            if det.track_id is not None:
+                owner = next((tid for tid, tr in self._tracks.items() if det.track_id in tr.tracker_ids), None)
+            if owner is None:
+                still.append(det)
+            elif owner in assigned:
+                self._vote(self._tracks[owner], det)  # second box on the same sign
+            else:
+                self._observe(self._tracks[owner], det)
+                assigned.add(owner)
 
-        # 2) greedy IoU — recovers when the tracker fragments the id
-        unused = still
-        for di in list(unused):
-            det = incoming[di]
+        # 2) IoU — recovers a fragmented tracker id, or folds a duplicate box
+        fresh: list[OverlayDet] = []
+        for det in still:
             box = np.asarray(det.xyxy, dtype=np.float64)
             best_tid, best_iou = None, self.iou_match
+            dup_tid, dup_iou = None, self.merge_iou
             for tid, tr in self._tracks.items():
-                if tid in assigned_tracks:
-                    continue
                 iou = box_iou(tr.xyxy, box)
-                if iou > best_iou:
+                if tid in assigned:
+                    if iou > dup_iou:
+                        dup_tid, dup_iou = tid, iou
+                elif iou > best_iou:
                     best_tid, best_iou = tid, iou
-            if best_tid is None:
-                continue
-            self._observe(self._tracks[best_tid], det)
-            assigned_tracks.add(best_tid)
-            unused.remove(di)
+            if best_tid is not None:
+                self._observe(self._tracks[best_tid], det)
+                assigned.add(best_tid)
+            elif dup_tid is not None:
+                self._vote(self._tracks[dup_tid], det)
+                if det.track_id is not None:
+                    self._tracks[dup_tid].tracker_ids.add(det.track_id)
+            else:
+                fresh.append(det)
 
         # 3) unmatched detections start a new (hidden) track
-        for di in unused:
-            assigned_tracks.add(self._spawn(incoming[di]))
+        for det in fresh:
+            assigned.add(self._spawn(det))
 
         # 4) coast unmatched tracks; drop the stale ones
         dead: list[int] = []
         for tid, tr in self._tracks.items():
-            if tid in assigned_tracks:
+            if tid in assigned:
                 continue
             tr.missed += 1
             tr.xyxy = tr.xyxy + tr.velocity
@@ -210,6 +259,7 @@ class TrackSmoother:
         for tid in dead:
             del self._tracks[tid]
 
+        self._merge_overlaps()
         for tr in self._tracks.values():
             self._refresh_confirmed(tr)
         return self._emit()
@@ -224,36 +274,83 @@ class TrackSmoother:
             return False
         return True
 
+    def _model_side(self, xyxy) -> float:
+        """Shorter box side in the pixels the detector saw (frame letterboxed to input_size)."""
+        side = float(min(xyxy[2] - xyxy[0], xyxy[3] - xyxy[1]))
+        if self._shape is None:
+            return side
+        return side * self.input_size / max(self._shape)
+
+    def _vote(self, tr: _Track, det: OverlayDet) -> None:
+        side = self._model_side(det.xyxy)
+        conf = float(det.conf)
+        tr.readable_hits += side >= self.read_side and conf >= self.read_conf
+        size_w = float(np.clip(side / (2 * self.read_side), 0.5, 2.0))
+        tr.vote(det.class_id, conf**self.conf_power * size_w)
+
     def _spawn(self, det: OverlayDet) -> int:
         tid = self._next_id
         self._next_id += 1
-        hist: deque[int] = deque(maxlen=self.window)
-        hist.append(det.class_id)
-        self._tracks[tid] = _Track(
+        tr = _Track(
             tid=tid,
             xyxy=np.asarray(det.xyxy, dtype=np.float64),
             velocity=np.zeros(4, dtype=np.float64),
-            class_hist=hist,
+            votes={},
             conf=float(det.conf),
-            hits=1,
-            missed=0,
             first_frame=self._frame,
-            tracker_id=det.track_id,
-            confirmed=False,
-            displayed_class=det.class_id,
+            tracker_ids={det.track_id} if det.track_id is not None else set(),
         )
+        self._vote(tr, det)
+        self._tracks[tid] = tr
         return tid
 
     def _observe(self, tr: _Track, det: OverlayDet) -> None:
         new = np.asarray(det.xyxy, dtype=np.float64)
-        delta = new - tr.xyxy
-        tr.velocity = 0.65 * tr.velocity + 0.35 * delta
-        tr.xyxy = (1.0 - self.ema) * tr.xyxy + self.ema * new
-        tr.class_hist.append(det.class_id)
+        if not tr.confirmed and tr.missed > self.hold_frames:
+            # a brief far-away blip then a long gap: judge the sign from now on
+            tr.first_frame, tr.hits = self._frame, 0
+        if tr.missed:
+            # coasted boxes drift; restart from the detection
+            tr.velocity = (new - tr.xyxy) / (tr.missed + 1) * 0.5
+            tr.xyxy = new
+        else:
+            delta = new - tr.xyxy
+            tr.velocity = 0.65 * tr.velocity + 0.35 * delta
+            tr.xyxy = (1.0 - self.ema) * tr.xyxy + self.ema * new
+        self._vote(tr, det)
         tr.conf = 0.6 * tr.conf + 0.4 * float(det.conf)
         tr.hits += 1
         tr.missed = 0
-        tr.tracker_id = det.track_id if det.track_id is not None else tr.tracker_id
+        if det.track_id is not None:
+            tr.tracker_ids.add(det.track_id)
+
+    def _merge_overlaps(self) -> None:
+        """Two live tracks on one sign: keep the older id, pool votes and tracker ids."""
+        ids = sorted(self._tracks)
+        gone: set[int] = set()
+        for i, a in enumerate(ids):
+            if a in gone:
+                continue
+            for b in ids[i + 1 :]:
+                if b in gone:
+                    continue
+                ta, tb = self._tracks[a], self._tracks[b]
+                if box_iou(ta.xyxy, tb.xyxy) <= self.merge_iou:
+                    continue
+                for cls, w in tb.votes.items():
+                    ta.vote(cls, w)
+                ta.tracker_ids |= tb.tracker_ids
+                ta.hits += tb.hits
+                ta.readable_hits += tb.readable_hits
+                if tb.level > ta.level:
+                    ta.level, ta.shown_key, ta.shown_class = tb.level, tb.shown_key, tb.shown_class
+                if tb.missed < ta.missed:
+                    ta.xyxy, ta.velocity, ta.missed, ta.conf = tb.xyxy, tb.velocity, tb.missed, tb.conf
+                ta.first_frame = min(ta.first_frame, tb.first_frame)
+                ta.confirmed = ta.confirmed or tb.confirmed
+                gone.add(b)
+        for tid in gone:
+            del self._tracks[tid]
 
     def _refresh_confirmed(self, tr: _Track) -> None:
         if tr.confirmed and self.min_hits is None:
@@ -267,20 +364,68 @@ class TrackSmoother:
         if elapsed + 1e-9 >= self.min_track_seconds and visible >= self.min_visibility_ratio:
             tr.confirmed = True
 
+    def _at_edge(self, tr: _Track) -> bool:
+        if self._shape is None:
+            return False
+        fh, fw = self._shape
+        x1, y1, x2, y2 = tr.xyxy
+        return x1 <= 1 or y1 <= 1 or x2 >= fw - 1 or y2 >= fh - 1
+
+    def _visible(self, tr: _Track) -> bool:
+        if not tr.confirmed or tr.missed > self.hold_frames:
+            return False
+        return tr.missed == 0 or not self._at_edge(tr)
+
+    def _candidates(self, tr: _Track) -> list[tuple[int, str, float, int]]:
+        """(level, key, vote share, best class) for the leading family, code and class."""
+        total = sum(tr.votes.values()) or 1.0
+        groups: dict[tuple[int, str], list] = {}
+        for cls, w in tr.votes.items():
+            sign = self.taxonomy.by_id(cls)
+            for level, key in ((LEVEL_FAMILY, sign.family), (LEVEL_CODE, sign.code), (LEVEL_CLASS, sign.key)):
+                g = groups.setdefault((level, key), [0.0, cls, 0.0])
+                g[0] += w
+                if w > g[2]:
+                    g[1], g[2] = cls, w
+        best: dict[int, tuple[int, str, float, int]] = {}
+        for (level, key), (mass, cls, _) in groups.items():
+            if level not in best or mass / total > best[level][2]:
+                best[level] = (level, key, mass / total, cls)
+        return [best[level] for level in (LEVEL_FAMILY, LEVEL_CODE, LEVEL_CLASS)]
+
+    def _label(self, tr: _Track) -> tuple[int, str]:
+        readable = tr.readable_hits >= self.min_readable
+        for level, key, share, cls in self._candidates(tr):
+            if level > LEVEL_FAMILY and not readable:
+                continue
+            if level > tr.level and share >= self.label_share:
+                tr.level, tr.shown_key, tr.shown_class = level, key, cls
+            elif level == tr.level and key != tr.shown_key and share > self.switch_share:
+                tr.shown_key, tr.shown_class = key, cls  # the vote has turned
+            elif level == tr.level and key == tr.shown_key:
+                tr.shown_class = cls
+        if tr.shown_class is None:
+            return max(tr.votes, key=tr.votes.get), UNKNOWN_LABEL
+        sign = self.taxonomy.by_id(tr.shown_class)
+        if tr.level == LEVEL_CLASS:
+            return sign.id, sign.display
+        if tr.level == LEVEL_CODE:
+            return sign.id, self._code_label[sign.code]
+        return sign.id, FAMILY_LABEL.get(sign.family, UNKNOWN_LABEL)
+
     def _emit(self) -> list[OverlayDet]:
         out: list[OverlayDet] = []
         for tr in self._tracks.values():
-            if not tr.confirmed:
+            if not self._visible(tr):
                 continue
-            voted = tr.voted_class(self.class_switch_lead)
-            sign = self.taxonomy.by_id(voted)
+            class_id, label = self._label(tr)
             out.append(
                 OverlayDet(
                     xyxy=tuple(float(v) for v in tr.xyxy),
-                    class_id=voted,
+                    class_id=class_id,
                     conf=float(tr.conf),
                     track_id=tr.tid,
-                    label=sign.display,
+                    label=label,
                 )
             )
         return out
