@@ -13,5 +13,7 @@ Los `.pt` / `.onnx` de v1 se versionan aquí. Son de **36 clases**: se entrenaro
 | `yolo11n_generic_640.pt` | detector 1 clase `traffic_sign`, mAP50 test 0.974 |
 | `classifier_mnv3.pt` | MobileNetV3-Small, 36 clases DGT, 98.0% test GTSRB |
 | `yolo11n_mc_960.pt` | ablation 960 px, mAP50 test 0.454 |
+| `yolo11s_mc_aug_640.pt` | 40 clases, GTSDB + UAH + sintéticos; mAP50 GTSDB 0.828 / UAH 0.740. **No versionado** |
+| `yolo11s_mc_aug_dfg_640.pt` | lo anterior + DFG; mAP50 GTSDB 0.884 / UAH 0.795. CC BY-NC-SA. **No versionado** |
 
 Entrenar de nuevo: `python -m roadsignai.cli train --exp yolo11n_mc_640` o `yolo11s_mc_640`.
