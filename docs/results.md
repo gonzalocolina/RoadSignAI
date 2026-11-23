@@ -19,7 +19,7 @@ Train: GTSDB train + UAH train revisado + sintéticos SVG (2222 imágenes). Para
 
 \* v1 no predice R-301 90/40, S-13 ni R-303: Ultralytics ignora esas cajas para v1. El test UAH es de las mismas campañas de fotos que el train UAH (categorías distintas), así que no es un test de otra cámara. Clases más flojas en UAH: límites R-301 (los números se confunden), P-20a y P-17a (1 caja cada una).
 
-`yolo11s_mc_aug_dfg` añade DFG train (5254 imágenes, CC BY-NC-SA: pesos no comerciales); 80 épocas, mejor época 61. Bootstrap pareado frente a `yolo11s_mc_aug` (mismos remuestreos): GTSDB mAP50 +0.061 [+0.021, +0.106]; UAH +0.047 [−0.002, +0.094]. Mejora clara en GTSDB y probable en UAH. Siguen flojos los números de R-301 en UAH (30, 90, 100 por debajo de 0.5).
+`yolo11s_mc_aug_dfg` añade DFG train (5254 imágenes, CC BY-NC-SA: pesos no comerciales); 80 épocas, mejor época 61. Bootstrap pareado frente a `yolo11s_mc_aug` (mismos remuestreos): GTSDB mAP50 +0.061 [+0.021, +0.106]; UAH +0.047 [−0.002, +0.094]. Mejora clara en GTSDB y probable en UAH. Siguen flojos los números de R-301 en UAH (30, 80, 90 y 100 por debajo de 0.5).
 
 ## Comparación (test GTSDB, 36 clases salvo nota)
 

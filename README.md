@@ -4,7 +4,7 @@ Detector de señales de tráfico **alineado al catálogo DGT 2025**. Entrada: v�
 
 **No es un ADAS.** Es un proyecto de percepción / Computer Vision para portfolio.
 
-v1 se entrenó y midió en una **NVIDIA GeForce GTX 1650 Laptop (~4 GB)**. Los modelos actuales (`yolo11s_mc_aug*`) se entrenaron en una **AMD Radeon 680M integrada con ROCm**, donde los pesos v1 dan exactamente las mismas métricas que en la 1650 (ver [`docs/results.md`](docs/results.md#verificación-en-rocm-radeon-680m)). El tamaño de red (YOLO nano/small) se eligió pensando en un hipotético despliegue edge **no validado**: no hay Jetson, Raspberry Pi ni Hailo en este trabajo.
+v1 se entrenó y midió en una **NVIDIA GeForce GTX 1650 Laptop (~4 GB)**. Los modelos actuales (`yolo11s_mc_aug*`) se entrenaron en una **AMD Radeon 680M integrada con ROCm**, donde `yolo11s_mc_640` (v1) da el mismo mAP en test que en la 1650 (ver [`docs/results.md`](docs/results.md#verificación-en-rocm-radeon-680m)). El tamaño de red (YOLO nano/small) se eligió pensando en un hipotético despliegue edge **no validado**: no hay Jetson, Raspberry Pi ni Hailo en este trabajo.
 
 ## Historia técnica
 
@@ -33,11 +33,13 @@ Mejor modelo: **`yolo11s_mc_aug_dfg`** (YOLO11s @ 640, 40 clases). mAP50 con IC9
 | test | v1 `yolo11s_mc_640` | `yolo11s_mc_aug` | **`yolo11s_mc_aug_dfg`** |
 |---|---:|---:|---:|
 | GTSDB (Alemania, 300 img, 349 cajas) | 0.626 | 0.828 | **0.884** [0.859, 0.950] |
-| UAH (España, 221 img, 329 cajas) | 0.298 | 0.740 | **0.795** [0.747, 0.847] |
+| UAH (España, 221 img, 329 cajas) | 0.298* | 0.740 | **0.795** [0.747, 0.847] |
+
+\* v1 no tiene R-301 90/40, S-13 ni R-303: se evalúa sobre 299 de las 329 cajas.
 
 mAP50-95 del mejor modelo: 0.768 en GTSDB y 0.639 en UAH. Frente a `yolo11s_mc_aug` (bootstrap pareado): GTSDB +0.061 [+0.021, +0.106], UAH +0.047 [−0.002, +0.094]. Los pesos con DFG son **solo para uso no comercial** (CC BY-NC-SA).
 
-Vídeo con tracking y overlay en la Radeon 680M, de extremo a extremo: ~19 FPS en 1080p y ~23 FPS en 480p.
+Vídeo con tracking y overlay en la Radeon 680M (inferencia a 960 px), de extremo a extremo: 13–19 FPS en 1080p y 17–23 FPS en 480p; varía entre sesiones.
 
 v1 en la GTX 1650 (test GTSDB, 36 clases): YOLO11s 0.626 / 73 FPS, YOLO11n 0.417 / 117 FPS, YOLO11n @ 960 0.454 / 81 FPS (mejor en cajas pequeñas); YOLO26n no gana. Dos etapas: recall 0.95, pero **contaminado**: GTSRB, con el que se entrenó el clasificador, contiene las señales del test de GTSDB ([auditoría](docs/dataset_audit.md#gtsrb-y-gtsdb-test-comparten-señales)).
 
@@ -143,7 +145,7 @@ bash scripts/run_v1.sh
 | id | qué | mAP50 GTSDB / UAH |
 |---|---|---:|
 | `yolo11s_mc_aug` | YOLO11s con GTSDB corregido + UAH train + señales DGT sintéticas. Val y test = solo GTSDB. Ver [`docs/datasets.md`](docs/datasets.md#datos-aumentados-después-de-v1). | 0.828 / 0.740 |
-| `yolo11s_mc_aug_dfg` | lo anterior + DFG (fotos reales). Val = GTSDB val + DFG test (986 cajas en vez de 70). Licencia NC. | **0.884 / 0.795** |
+| `yolo11s_mc_aug_dfg` | lo anterior + DFG (fotos reales). Val = GTSDB val + DFG test (1091 cajas en vez de 71). Licencia NC. | **0.884 / 0.795** |
 
 Sus pesos no se versionan (`*.pt` está en `.gitignore`); se regeneran con los comandos de abajo.
 
@@ -179,9 +181,9 @@ tests/       taxonomía, splits, overlay
 - Señales lejanas a 640 px: fallo esperado.
 - 40 clases, no el catálogo DGT completo.
 - Sin mediciones en hardware embebido.
-- Números de R-301: los más útiles y los más flojos. En UAH, 30, 90 y 100 quedan por debajo de 0.5. R-301 90 tiene **una** caja real en train (el resto, sintéticas): en vídeo español el modelo lee la mayoría de los 90 como 60.
+- Números de R-301: los más útiles y los más flojos. En UAH, 30, 80, 90 y 100 quedan por debajo de 0.5. R-301 90 tiene **una** caja real en train (el resto, sintéticas) y en UAH se queda en AP50 0.09.
 - Señales fuera de la taxonomía (p. ej. glorieta P-4) se fuerzan a la clase más parecida.
 - El test oficial (GTSDB) es alemán. El test español (UAH, 221 fotos, 329 cajas) es pequeño, de fotos y de las mismas campañas que UAH train: no es otra cámara. No hay aún un test de vídeo español independiente: `extract-frames` prepara fotogramas de dashcam propia para ello.
-- Test pequeño: 14 de 31 clases con ≤ 5 instancias. Usar `--bootstrap` antes de comparar modelos.
+- Test pequeño: 14 de 31 clases con ≤ 5 instancias en GTSDB, 16 de 35 en UAH. Usar `--bootstrap` antes de comparar modelos.
 
 v2 razonable: grabar carretera española, reintentar Ceit-TSR, más clases, INT8 solo si se calibra en esta GPU.
