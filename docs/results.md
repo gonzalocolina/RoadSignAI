@@ -21,6 +21,17 @@ Train: GTSDB train + UAH train revisado + sintéticos SVG (2222 imágenes). Para
 
 `yolo11s_mc_aug_dfg` añade DFG train (5254 imágenes, CC BY-NC-SA: pesos no comerciales); 80 épocas, mejor época 61. Bootstrap pareado frente a `yolo11s_mc_aug` (mismos remuestreos): GTSDB mAP50 +0.061 [+0.021, +0.106]; UAH +0.047 [−0.002, +0.094]. Mejora clara en GTSDB y probable en UAH. Siguen flojos los números de R-301 en UAH (30, 80, 90 y 100 por debajo de 0.5).
 
+## Lector de límites de velocidad (`--speed-reader`)
+
+En UAH el detector encontraba los R-301 pero leía mal el número (80→60, 30→50, 90→50), también en señales de más de 100 px: los números españoles son más redondos que los alemanes y las de obras tienen fondo amarillo. Un MobileNetV3-Small (96 px) vuelve a leer el número de cada caja que el detector llama R-301, sobre el recorte de la imagen original; confianza final = detector × lector. Se entrena con recortes reales de train (GTSDB, UAH, DFG; sin GTSRB, que contiene el test GTSDB) y señales del catálogo generadas al vuelo (fondo amarillo, grosor de trazo, neblina, baja resolución).
+
+| test | `yolo11s_mc_aug_dfg` | + lector | pareado |
+|---|---:|---:|---:|
+| GTSDB mAP50 | 0.884 | **0.897** [0.873, 0.963] | +0.013 [+0.002, +0.027] |
+| UAH mAP50 | 0.795 | **0.880** [0.831, 0.932] | +0.085 [+0.047, +0.119] |
+
+Acierto del número sobre las cajas reales de test: UAH 91 % (93 cajas), GTSDB 99 %. Coste: ~6 ms por fotograma con algún R-301 (680M). En vídeo de 480p las señales de menos de 20 px siguen siendo poco fiables; su peso en el voto del track baja con la confianza del lector.
+
 ## Comparación (test GTSDB, 36 clases salvo nota)
 
 | experimento | mAP50 | mAP50-95 | AP small | FPS FP32 | tamaño |

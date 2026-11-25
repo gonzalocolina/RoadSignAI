@@ -1,0 +1,15 @@
+# Speed-limit reader: MobileNetV3-Small that reads the number on boxes the detector calls R-301.
+# Real crops from GTSDB/UAH/DFG train (DFG: CC BY-NC-SA, so non-commercial weights) + catalogue renders.
+name: speed_reader
+task: speed_reader
+imgsz: 96
+epochs: 30
+items_per_epoch: 6000
+p_real: 0.5
+batch: 128
+lr: 0.002
+weight_decay: 0.0001
+device: 0
+workers: 4
+seed: 42
+project: runs/speed

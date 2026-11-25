@@ -12,6 +12,7 @@ def eval_detect(
     data_yaml: Path | None = None,
     split: str = "test",
     imgsz: int = 640,
+    speed_reader: Path | None = None,
 ) -> dict:
     from ultralytics import YOLO
 
@@ -26,7 +27,15 @@ def eval_detect(
     except Exception:
         pass
     model = YOLO(str(weights))
+    extra = {}
+    if speed_reader is not None:
+        from ultralytics.models.yolo.detect import DetectionValidator
+
+        from roadsignai.eval.speed_reader import with_speed_reader
+
+        extra["validator"] = with_speed_reader(DetectionValidator, speed_reader)
     results = model.val(
+        **extra,
         data=str(resolve_data_yaml(data_yaml)),
         split=split,
         imgsz=imgsz,
@@ -36,6 +45,7 @@ def eval_detect(
     )
     metrics = {
         "weights": str(weights),
+        "speed_reader": str(speed_reader) if speed_reader else None,
         "split": split,
         "imgsz": imgsz,
         "precision": _metric(results, "mp"),
@@ -59,6 +69,8 @@ def eval_detect(
         name = Path(weights).resolve().parent.parent.name
     if Path(data_yaml).stem != "gtsdb_dgt":  # keep GTSDB names as they were; tag other test sets
         name = f"{name}_{Path(data_yaml).stem}"
+    if speed_reader is not None:
+        name = f"{name}_reader"
     dump_json(REPO_ROOT / "outputs" / "metrics" / f"{name}_{split}.json", metrics)
     return metrics
 

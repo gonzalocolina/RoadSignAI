@@ -1,0 +1,8 @@
+{
+  "experiment": "speed_reader",
+  "best": "runs/speed/speed_reader/best.pt",
+  "val_balanced_acc": 0.9891304347826086,
+  "n_real_train": 765,
+  "n_real_val": 153,
+  "minutes": 6.291955188910166
+}

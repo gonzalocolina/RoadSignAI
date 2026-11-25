@@ -38,6 +38,7 @@ def collect_predictions(
     split: str = "test",
     imgsz: int = 640,
     device: str | int = "cpu",
+    speed_reader: Path | None = None,
 ) -> list[dict]:
     """Per-image TP matrix, confidences and classes, recorded inside Ultralytics' own validator.
 
@@ -51,7 +52,13 @@ def collect_predictions(
 
     records: list[dict] = []
 
-    class RecordingValidator(DetectionValidator):
+    base = DetectionValidator
+    if speed_reader is not None:
+        from roadsignai.eval.speed_reader import with_speed_reader
+
+        base = with_speed_reader(DetectionValidator, speed_reader)
+
+    class RecordingValidator(base):
         def init_metrics(self, model):  # noqa: ANN001
             super().init_metrics(model)
             update = self.metrics.update_stats
@@ -90,12 +97,13 @@ def bootstrap_eval(
     n_boot: int = 1000,
     seed: int = 0,
     device: str | int = "cpu",
+    speed_reader: Path | None = None,
 ) -> dict:
     taxonomy = load_taxonomy()
     data_yaml = Path(data_yaml or (REPO_ROOT / "configs" / "data" / "gtsdb_dgt.yaml"))
     if not data_yaml.is_absolute():
         data_yaml = REPO_ROOT / data_yaml
-    per_image = collect_predictions(weights, data_yaml, split=split, imgsz=imgsz, device=device)
+    per_image = collect_predictions(weights, data_yaml, split=split, imgsz=imgsz, device=device, speed_reader=speed_reader)
     nc = taxonomy.n_classes
     all_idx = np.arange(len(per_image))
     map50, map5095, ap50, classes = _map(per_image, all_idx, nc)
@@ -112,6 +120,7 @@ def bootstrap_eval(
     counts = np.bincount(np.concatenate([p["true_cls"] for p in per_image]), minlength=nc)
     metrics = {
         "weights": str(weights),
+        "speed_reader": str(speed_reader) if speed_reader else None,
         "split": split,
         "imgsz": imgsz,
         "n_images": len(per_image),
@@ -132,5 +141,7 @@ def bootstrap_eval(
         name = Path(weights).resolve().parent.parent.name
     if data_yaml.stem != "gtsdb_dgt":  # keep GTSDB names as they were; tag other test sets
         name = f"{name}_{data_yaml.stem}"
+    if speed_reader is not None:
+        name = f"{name}_reader"
     dump_json(REPO_ROOT / "outputs" / "metrics" / f"{name}_{split}_bootstrap.json", metrics)
     return metrics

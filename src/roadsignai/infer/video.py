@@ -29,6 +29,7 @@ def infer_video(
     max_age: int | None = None,
     min_track_seconds: float | None = None,
     min_visibility_ratio: float | None = None,
+    speed_reader: Path | None = None,
 ) -> Path:
     from ultralytics import YOLO
     import torch
@@ -37,6 +38,11 @@ def infer_video(
     model = YOLO(str(weights))
     device = 0 if torch.cuda.is_available() else "cpu"
     clf = TwoStageClassifier(classifier_weights, device=device) if classifier_weights else None
+    reader = None
+    if speed_reader is not None:
+        from roadsignai.infer.speed import SpeedReader
+
+        reader = SpeedReader(speed_reader, device=device)
 
     cap = cv2.VideoCapture(str(source))
     if not cap.isOpened():
@@ -90,6 +96,8 @@ def infer_video(
             clss = r0.boxes.cls.cpu().numpy().astype(int)
             ids = r0.boxes.id
             track_ids = ids.cpu().numpy().astype(int) if ids is not None else [None] * len(clss)
+            if reader is not None:
+                clss, confs, _ = reader.refine(frame, xyxy, clss, confs, nms_iou=1.0)
             for box, score, cls_id, tid in zip(xyxy, confs, clss, track_ids):
                 class_id = int(cls_id)
                 label = None

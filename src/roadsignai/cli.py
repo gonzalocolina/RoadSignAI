@@ -74,6 +74,7 @@ def build_parser() -> argparse.ArgumentParser:
     ev.add_argument("--split", default="test")
     ev.add_argument("--data", default=None)
     ev.add_argument("--classifier", default=None, help="If set, run two-stage eval")
+    ev.add_argument("--speed-reader", default=None, help="Re-read the number of R-301 detections with this reader")
     ev.add_argument("--imgsz", type=int, default=640)
     ev.add_argument(
         "--bootstrap",
@@ -88,6 +89,7 @@ def build_parser() -> argparse.ArgumentParser:
     inf.add_argument("--output", default=None)
     inf.add_argument("--imgsz", type=int, default=960, help="Inference size; 960 keeps distant signs")
     inf.add_argument("--classifier", default=None)
+    inf.add_argument("--speed-reader", default=None, help="Re-read the number of R-301 detections")
     inf.add_argument("--max-frames", type=int, default=None)
     inf.add_argument(
         "--conf",
@@ -242,6 +244,10 @@ def main(argv: list[str] | None = None) -> int:
             from roadsignai.training.classify import train_classifier
 
             print(train_classifier(exp))
+        elif cfg.get("task") == "speed_reader":
+            from roadsignai.training.speed import train_speed_reader
+
+            print(train_speed_reader(exp))
         elif args.folds:
             from roadsignai.training.detect import train_detect_cv
 
@@ -271,11 +277,14 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         from roadsignai.eval.detect import eval_detect
 
-        print(eval_detect(weights, data_yaml=data, split=args.split, imgsz=args.imgsz))
+        reader = Path(args.speed_reader) if args.speed_reader else None
+        print(eval_detect(weights, data_yaml=data, split=args.split, imgsz=args.imgsz, speed_reader=reader))
         if args.bootstrap:
             from roadsignai.eval.bootstrap import bootstrap_eval
 
-            boot = bootstrap_eval(weights, data_yaml=data, split=args.split, imgsz=args.imgsz, n_boot=args.bootstrap)
+            boot = bootstrap_eval(
+                weights, data_yaml=data, split=args.split, imgsz=args.imgsz, n_boot=args.bootstrap, speed_reader=reader
+            )
             print({k: boot[k] for k in ("mAP50", "mAP50_ci95", "mAP50-95", "mAP50-95_ci95")})
         return 0
     if args.cmd == "infer-video":
@@ -294,6 +303,7 @@ def main(argv: list[str] | None = None) -> int:
             max_age=args.max_age,
             min_track_seconds=args.min_track_seconds,
             min_visibility_ratio=args.min_visibility,
+            speed_reader=Path(args.speed_reader) if args.speed_reader else None,
         )
         return 0
     if args.cmd == "infer-image":
