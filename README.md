@@ -14,13 +14,13 @@ El mejor detector actual es **`yolo11s_mc_aug_dfg`** (YOLO11s a 640 px, 40 clase
 
 | Conjunto de Test | v1 `yolo11s_mc_640` (36 clases) | `yolo11s_mc_aug` (40 clases) | `yolo11s_mc_aug_dfg` (40 clases) | **`yolo11s_mc_aug_dfg` + lector** |
 |---|---:|---:|---:|---:|
-| **GTSDB** (Alemania, 300 img, 349 cajas) | 0.626 [0.598, 0.709] | 0.828 [0.792, 0.895] | 0.884 [0.859, 0.950] | **0.897** [0.873, 0.963] |
-| **UAH** (España real, 221 img, 329 cajas) | 0.298\* [0.270, 0.380] | 0.740 [0.691, 0.813] | 0.795 [0.747, 0.847] | **0.880** [0.831, 0.932] |
+| **GTSDB** (Alemania, 300 img, 349 cajas) | 0.626 [0.598, 0.709] | 0.828 [0.792, 0.895] | 0.884 [0.859, 0.950] | **0.897** [0.873, 0.964] |
+| **UAH** (España real, 221 img, 329 cajas) | 0.298\* [0.270, 0.380] | 0.740 [0.691, 0.813] | 0.795 [0.747, 0.847] | **0.899** [0.859, 0.947] |
 
 \* v1 no tiene R-301 90/40, S-13 ni R-303: se evalúa sobre 299 de las 329 cajas.
 
-- **mAP50-95:** `yolo11s_mc_aug_dfg` 0.768 en GTSDB y 0.639 en UAH; con el lector, 0.780 y 0.712.
-- **Diferencias pareadas:** DFG frente a `yolo11s_mc_aug`: +0.061 [+0.021, +0.106] en GTSDB y +0.047 [−0.002, +0.094] en UAH. Lector frente al detector solo: +0.013 [+0.002, +0.027] en GTSDB y +0.085 [+0.047, +0.119] en UAH. *(Los pesos con DFG, incluido el lector, que usa recortes DFG, son solo para uso no comercial: CC BY-NC-SA 4.0.)*
+- **mAP50-95:** `yolo11s_mc_aug_dfg` 0.768 en GTSDB y 0.639 en UAH; con el lector, 0.780 y 0.727.
+- **Diferencias pareadas:** DFG frente a `yolo11s_mc_aug`: +0.061 [+0.021, +0.106] en GTSDB y +0.047 [−0.002, +0.094] en UAH. Lector frente al detector solo: +0.013 [+0.002, +0.027] en GTSDB y +0.104 [+0.077, +0.135] en UAH. *(Los pesos con DFG, incluido el lector, que usa recortes DFG, son solo para uso no comercial: CC BY-NC-SA 4.0.)*
 - **Vídeo de extremo a extremo (AMD Radeon 680M, inferencia a 960 px):** tracking BoT-SORT + ReID y overlay a **13–19 FPS en 1080p** y **17–23 FPS en 480p** (varía entre sesiones). El lector añade ~6 ms por fotograma con algún R-301.
 - **Comparativa v1 en GTX 1650 (GTSDB, 36 clases):** YOLO11s (0.626 mAP50 / 73 FPS FP32) superó holgadamente a YOLO11n (0.417 / 117 FPS) y a YOLO26n (0.406 / 110 FPS). La resolución a 960 px (`yolo11n_mc_960`, 0.454 / 81 FPS) mejoró el AP de objetos pequeños (de 0.331 a 0.407), aunque sin alcanzar la precisión global de `yolo11s`.
 
@@ -56,7 +56,7 @@ Fase 4: Pipeline de vídeo robusto
   └── Sin estelas fantasma ni cajas duplicadas; el HUD muestra solo el FPS
 
 Fase 5: Lector de límites de velocidad
-  └── MobileNetV3-Small re-lee el número de cada R-301 (UAH mAP50 0.795 → 0.880)
+  └── MobileNetV3-Small re-lee el número de cada R-301 (UAH mAP50 0.795 → 0.899)
 ```
 
 Para consultar el registro completo de la auditoría y cambios aplicados, ver [docs/dataset_audit.md](docs/dataset_audit.md).
@@ -227,7 +227,7 @@ Los pesos v1 (`.pt`, `.onnx`) se versionan en [`weights/`](weights/). Los de 40 
 | Archivo | Clases | Descripción | mAP50 (GTSDB / UAH) |
 |---|---:|---|---:|
 | `yolo11s_mc_aug_dfg_640.pt` | 40 | Mejor detector (GTSDB + UAH + Sintéticos + DFG). *Uso no comercial*. No versionado. | **0.884** / **0.795** |
-| `speed_reader.pt` | 10 velocidades | Lector de R-301 (MobileNetV3-Small, 96 px) para `--speed-reader`. *Uso no comercial*. No versionado. | con el anterior: **0.897** / **0.880** |
+| `speed_reader.pt` | 10 velocidades | Lector de R-301 (MobileNetV3-Small, 96 px) para `--speed-reader`. *Uso no comercial*. No versionado. | con el anterior: **0.897** / **0.899** |
 | `yolo11s_mc_aug_640.pt` | 40 | Modelo aumentado sin DFG (GTSDB + UAH + Sintéticos). No versionado. | 0.828 / 0.740 |
 | `yolo11s_mc_640.pt` | 36 | Baseline v1 entrenado en GTSDB. | 0.626 / 0.298\* |
 | `yolo11n_mc_640.pt` | 36 | Versión nano v1 para alta velocidad (117 FPS en GTX 1650). | 0.417 / — |
@@ -272,7 +272,7 @@ RoadSignAI/
 
 ## Limitaciones y Trabajo Futuro
 
-- **Números en señales R-301:** Sin el lector, el detector confundía números incluso en señales grandes (80→60, 30→50, 90→50; en UAH 30, 80, 90 y 100 quedaban por debajo de 0.5 AP50). Con el lector, el número es correcto en el 91 % de las cajas R-301 de UAH test (99 % en GTSDB), pero R-301 90 tiene **una** caja real en train (el resto, sintéticas) y se queda en AP50 0.60 en UAH. En vídeo de 480p, las señales de menos de 20 px siguen siendo poco fiables.
+- **Números en señales R-301:** Sin el lector, el detector confundía números incluso en señales grandes (80→60, 30→50, 90→50; en UAH 30, 80, 90 y 100 quedaban por debajo de 0.5 AP50). Con el lector, el número es correcto en el 94 % de las cajas R-301 de UAH test (98 % en GTSDB). R-301 90 tiene **una** caja real en train; el resto son renders del catálogo. El detector se entrenó con un 90 de catálogo dibujado con otra tipografía y aún llama 60 (o R-305 de lejos) a los 90 reales; el lector lo corrige. En vídeo de 480p, las señales de menos de 30 px (en 1080p, de menos de 20 px) siguen siendo poco fiables.
 - **Señales lejanas:** a 640 px, las señales muy pequeñas fallan; el vídeo infiere a 960 px por eso.
 - **Tamaño del conjunto de test español:** El conjunto UAH (221 imágenes, 329 instancias) es valioso para validar la adaptación a entorno nacional, pero su volumen es moderado y comparte condiciones de captura entre train y test. Un paso futuro natural consiste en etiquetar secuencias independientes de dashcam en autopista y entorno urbano nacional.
 - **Test pequeño:** 14 de 31 clases con ≤ 5 instancias en GTSDB test y 16 de 35 en UAH. Usar `--bootstrap` antes de comparar modelos.

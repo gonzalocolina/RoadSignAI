@@ -23,14 +23,16 @@ Train: GTSDB train + UAH train revisado + sintéticos SVG (2222 imágenes). Para
 
 ## Lector de límites de velocidad (`--speed-reader`)
 
-En UAH el detector encontraba los R-301 pero leía mal el número (80→60, 30→50, 90→50), también en señales de más de 100 px: los números españoles son más redondos que los alemanes y las de obras tienen fondo amarillo. Un MobileNetV3-Small (96 px) vuelve a leer el número de cada caja que el detector llama R-301, sobre el recorte de la imagen original; confianza final = detector × lector. Se entrena con recortes reales de train (GTSDB, UAH, DFG; sin GTSRB, que contiene el test GTSDB) y señales del catálogo generadas al vuelo (fondo amarillo, grosor de trazo, neblina, baja resolución).
+En UAH el detector encontraba los R-301 pero leía mal el número (80→60, 30→50, 90→50), también en señales de más de 100 px: los números españoles son más redondos que los alemanes y las de obras tienen fondo amarillo. Un MobileNetV3-Small (96 px) vuelve a leer el número de cada caja que el detector llama R-301, sobre el recorte de la imagen original; confianza final = detector × lector. Se entrena con recortes reales de train (GTSDB, UAH, DFG; sin GTSRB, que contiene el test GTSDB) y señales del catálogo generadas al vuelo (fondo amarillo, grosor de trazo, neblina, baja resolución). R-301 90 tiene una sola caja real: el `R-301_90.svg` del catálogo era un texto en DejaVu Sans y el lector leía 30/80 en 90 reales de 60+ px; ahora es el 6 del R-301 60 girado 180° (UAH AP50 de R-301 90: 0.60 → 0.99).
 
 | test | `yolo11s_mc_aug_dfg` | + lector | pareado |
 |---|---:|---:|---:|
-| GTSDB mAP50 | 0.884 | **0.897** [0.873, 0.963] | +0.013 [+0.002, +0.027] |
-| UAH mAP50 | 0.795 | **0.880** [0.831, 0.932] | +0.085 [+0.047, +0.119] |
+| GTSDB mAP50 | 0.884 | **0.897** [0.873, 0.964] | +0.013 [+0.002, +0.027] |
+| UAH mAP50 | 0.795 | **0.899** [0.859, 0.947] | +0.104 [+0.077, +0.135] |
 
-Acierto del número sobre las cajas reales de test: UAH 91 % (93 cajas), GTSDB 99 %. Coste: ~6 ms por fotograma con algún R-301 (680M). En vídeo de 480p las señales de menos de 20 px siguen siendo poco fiables; su peso en el voto del track baja con la confianza del lector.
+Acierto del número sobre las cajas reales de test: UAH 94 % (93 cajas), GTSDB 98 % (129). Coste: ~6 ms por fotograma con algún R-301 (680M).
+
+Resolución del vídeo: mismo clip de autopista (todos los límites son 90) en 1080p y reducido a 480p a 3.2 Mbps. Acierto del lector por fotograma según el alto de la señal medido en 1080p: 30–50 px 92 % frente a 30 %, ≥ 50 px 93 % frente a 92 %, 20–30 px 28 % frente a 0 %. El lector recorta del fotograma original, así que la resolución de la cámara le llega aunque el detector infiera a 960 px. Por debajo de ~25 px reales en el fotograma, sea cual sea la resolución, el número deja de ser fiable; su peso en el voto del track baja con la confianza del lector.
 
 ## Comparación (test GTSDB, 36 clases salvo nota)
 
