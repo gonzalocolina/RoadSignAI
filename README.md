@@ -52,23 +52,7 @@ pip install -e .
 
 ### 2. Ejecutar sobre un vídeo o una imagen
 
-El repositorio ya incluye pesos listos para probar el programa al instante, sin tener que descargar datasets ni entrenar nada:
-
-```bash
-roadsignai infer-video \
-  --source tu_video.mp4 \
-  --weights weights/yolo11s_mc_640.pt \
-  --imgsz 960
-```
-
-También puedes usarlo sobre una fotografía suelta con `roadsignai infer-image --source foto.jpg --weights weights/yolo11s_mc_640.pt`. Por defecto, los vídeos procesados se guardan en `outputs/videos/`.
-
-### ¿Qué diferencia hay entre el peso incluido y el modelo del vídeo?
-
-- **`weights/yolo11s_mc_640.pt` (incluido en el repo):** es el modelo base de 36 clases entrenado solo con GTSDB. Sirve para probar el flujo completo nada más clonar, pero en fotos reales de España se queda en **~0,30 mAP50** (no conoce señales como `R-301 40`, `R-301 90`, `S-13` o `R-303`, ni las señales amarillas de obras).
-- **El modelo de la demo (`yolo11s_mc_aug_dfg_640.pt` + `speed_reader.pt`):** cubre **40 clases**, añade las fotos españolas de UAH, datos sintéticos, el dataset DFG y el lector de velocidad, subiendo hasta **~0,90 mAP50** tanto en el test español (UAH) como en el alemán (GTSDB). **No se sube a GitHub** porque DFG tiene licencia no comercial (`CC BY-NC-SA 4.0`).
-
-Si quieres reproducir el modelo completo en local, puedes descargar los datos y entrenarlo siguiendo [docs/datasets.md](docs/datasets.md) y después lanzar la inferencia con:
+El repositorio ya incluye los pesos de la demo, listos para probar el programa al instante, sin tener que descargar datasets ni entrenar nada. El detector y el lector se entrenaron con DFG (**CC BY-NC-SA 4.0**, solo uso no comercial); el aviso está en [weights/LICENCIA-DFG.md](weights/LICENCIA-DFG.md).
 
 ```bash
 roadsignai infer-video \
@@ -77,6 +61,15 @@ roadsignai infer-video \
   --speed-reader weights/speed_reader.pt \
   --imgsz 960
 ```
+
+También puedes usarlo sobre una fotografía suelta con `roadsignai infer-image --source foto.jpg --weights weights/yolo11s_mc_aug_dfg_640.pt --speed-reader weights/speed_reader.pt`. Por defecto, los vídeos procesados se guardan en `outputs/videos/`.
+
+### ¿Qué diferencia hay entre los pesos incluidos?
+
+- **`weights/yolo11s_mc_aug_dfg_640.pt` + `weights/speed_reader.pt` (el del vídeo):** cubre **40 clases**, añade las fotos españolas de UAH, datos sintéticos, el dataset DFG y el lector de velocidad. Llega a **~0,90 mAP50** tanto en el test español (UAH) como en el alemán (GTSDB). Uso no comercial: [weights/LICENCIA-DFG.md](weights/LICENCIA-DFG.md).
+- **`weights/yolo11s_mc_640.pt`:** modelo base de 36 clases entrenado solo con GTSDB, sin DFG. En fotos reales de España se queda en **~0,30 mAP50** (no conoce señales como `R-301 40`, `R-301 90`, `S-13` o `R-303`, ni las señales amarillas de obras).
+
+Para reentrenarlos, descarga los datos y sigue [docs/datasets.md](docs/datasets.md).
 
 ---
 
@@ -110,5 +103,5 @@ Si quieres entrar en el detalle técnico, las pruebas de rendimiento o cómo se 
 ## Licencias y créditos
 
 - **Código fuente:** licencia MIT ([LICENSE](LICENSE)).
-- **Pesos entrenados:** los modelos de detección derivan de checkpoints de Ultralytics (`AGPL-3.0`); si se entrenan incorporando el dataset DFG, quedan sujetos además a su licencia **CC BY-NC-SA 4.0** (solo uso no comercial).
+- **Pesos entrenados:** los modelos de detección derivan de checkpoints de Ultralytics (`AGPL-3.0`). `weights/yolo11s_mc_aug_dfg_640.pt` y `weights/speed_reader.pt` incorporan el dataset DFG y quedan sujetos además a su licencia **CC BY-NC-SA 4.0** (solo uso no comercial); ver [weights/LICENCIA-DFG.md](weights/LICENCIA-DFG.md).
 - **Pictogramas, fotos de fondo y citas:** detallados con sus autores y licencias en [CREDITS.md](CREDITS.md).

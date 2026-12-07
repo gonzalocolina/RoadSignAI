@@ -35,3 +35,7 @@ yolo11n.pt
 yolo11s.pt
 yolo26n.pt
 outputs/review/
+
+# Demo weights. DFG is CC BY-NC-SA; see weights/LICENCIA-DFG.md.
+!weights/yolo11s_mc_aug_dfg_640.pt
+!weights/speed_reader.pt
