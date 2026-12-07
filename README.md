@@ -32,7 +32,7 @@ El proyecto combina varias piezas diseñadas para compensar la falta de datos es
 2. **Detector principal (`YOLO11s`):** localiza las señales en la escena y asigna su clase DGT. En el repositorio también se comparan alternativas más ligeras (`YOLO11n`, `YOLO26n`) y un enfoque en dos etapas.
 3. **Lector específico de límites de velocidad (`--speed-reader`):** en carreteras españolas el detector suele encontrar bien las señales `R-301`, pero la tipografía más redonda o el fondo amarillo de las señales de obras hacen que confunda números parecidos (por ejemplo `80` con `60` o `30` con `50`). Para resolverlo, un segundo modelo ligero (`MobileNetV3-Small` a 96 px) relee el número directamente sobre el recorte original de alta resolución.
 4. **Seguimiento temporal en vídeo:** usa **BoT-SORT** junto con una votación ponderada por confianza a lo largo del recorrido de cada señal, reduciendo falsos parpadeos y cambios bruscos de etiqueta.
-5. **Datos reales + sintéticos:** además de GTSDB y de las fotos españolas de la Universidad de Alcalá (UAH, etiquetadas dentro de este proyecto), genera imágenes sintéticas pegando los SVG reales del catálogo español sobre fotos de carretera con perspectiva, poste, sombras, desenfoque y tamaños realistas.
+5. **Datos reales + sintéticos:** además de GTSDB y de las fotos españolas de la Universidad de Alcalá (UAH, etiquetadas dentro de este proyecto), genera imágenes sintéticas pegando los SVG reales del catálogo español sobre fotos de carretera con perspectiva, poste, sombras, desenfoque y tamaños realistas. Tienen un peso muy importante en el entrenamiento: suponen el **61 % de las imágenes** del conjunto base aumentado (1363 de 2222, clave para cubrir clases raras o señales como `R-301 90`).
 
 ---
 
