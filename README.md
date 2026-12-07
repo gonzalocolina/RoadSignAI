@@ -2,7 +2,9 @@
 
 Detecta señales de tráfico en un vídeo grabado desde el coche y les pone el código de la DGT y el nombre en español.
 
-![Dos trozos de una autovía al atardecer, con las señales recuadradas](docs/demo.gif)
+<p align="center">
+  <img src="docs/demo.gif" alt="Dos trozos de una autovía al atardecer, con las señales recuadradas">
+</p>
 
 Lo mismo, con más detalle, en [docs/demo.mp4](docs/demo.mp4). Son dos trozos del mismo vídeo, a unos 17 FPS en una Radeon 680M. El número del límite lo lee un segundo modelo, sobre el recorte de la señal. De lejos se equivoca, y un 40 pintado en el asfalto lo puede tomar por una señal.
 
