@@ -34,6 +34,18 @@ def repo_path(*parts: str) -> Path:
     return REPO_ROOT.joinpath(*parts)
 
 
+def repo_relative(path: Path | str) -> str:
+    """Repo-relative posix path when ``path`` is inside the repo.
+
+    Metrics and exports record this instead of an absolute home directory.
+    """
+    candidate = Path(path)
+    try:
+        return candidate.resolve().relative_to(REPO_ROOT.resolve()).as_posix()
+    except (ValueError, OSError):
+        return candidate.as_posix()
+
+
 def resolve_data_yaml(data_yaml: Path | str) -> Path:
     """Write `<name>.resolved.yaml` with an absolute `path` and return it.
 

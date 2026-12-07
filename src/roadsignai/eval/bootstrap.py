@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 
 from roadsignai import REPO_ROOT
-from roadsignai.io import dump_json
+from roadsignai.io import dump_json, repo_relative
 from roadsignai.taxonomy import load_taxonomy
 
 
@@ -119,8 +119,8 @@ def bootstrap_eval(
         boots5095.append(b5095)
     counts = np.bincount(np.concatenate([p["true_cls"] for p in per_image]), minlength=nc)
     metrics = {
-        "weights": str(weights),
-        "speed_reader": str(speed_reader) if speed_reader else None,
+        "weights": repo_relative(weights),
+        "speed_reader": repo_relative(speed_reader) if speed_reader else None,
         "split": split,
         "imgsz": imgsz,
         "n_images": len(per_image),

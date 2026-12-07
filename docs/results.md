@@ -174,5 +174,5 @@ Al revés que en la 1650, en RDNA2 FP16 **sí** acelera (~1.3–1.4×). La prime
 ## Artefactos
 
 - Pesos: `weights/yolo11n_mc_640.pt` / `.onnx`, `weights/yolo11s_mc_640.pt` / `.onnx`, `weights/yolo26n_mc_640.pt` / `.onnx`, `weights/yolo11n_generic_640.pt` / `.onnx`, `weights/classifier_mnv3.pt`, `weights/yolo11n_mc_960.pt` / `.onnx`
-- Vídeo: `outputs/videos/gtsdb_test_sequence_pred.mp4` (secuencia de test GTSDB + ByteTrack)
+- Vídeo de la secuencia de test GTSDB con ByteTrack: no se versiona, porque esas imágenes no se redistribuyen. La demo pública es `docs/demo.mp4`.
 - Figuras: `outputs/figures/`

@@ -10,7 +10,7 @@ from torchvision import datasets, models, transforms
 from tqdm import tqdm
 
 from roadsignai import REPO_ROOT
-from roadsignai.io import dump_json, load_yaml
+from roadsignai.io import dump_json, load_yaml, repo_relative
 from roadsignai.taxonomy import load_taxonomy
 
 
@@ -153,7 +153,7 @@ def train_classifier(exp_path: Path) -> Path:
         REPO_ROOT / "outputs" / "metrics" / f"{cfg['name']}_train.json",
         {
             "experiment": cfg["name"],
-            "best": str(best_path),
+            "best": repo_relative(best_path),
             "val_acc": best_acc,
             "seconds": time.time(),
         },

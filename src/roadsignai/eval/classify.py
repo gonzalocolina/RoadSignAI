@@ -7,7 +7,7 @@ from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
 
 from roadsignai import REPO_ROOT
-from roadsignai.io import dump_json
+from roadsignai.io import dump_json, repo_relative
 from roadsignai.taxonomy import load_taxonomy
 from roadsignai.training.classify import build_model, head_size
 
@@ -58,7 +58,7 @@ def eval_classifier(weights: Path, data_root: Path | None = None, split: str = "
 
     acc = correct / max(total, 1)
     report = {
-        "weights": str(weights),
+        "weights": repo_relative(weights),
         "split": split,
         "accuracy": acc,
         "n": total,

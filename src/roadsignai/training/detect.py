@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from roadsignai import REPO_ROOT
-from roadsignai.io import dump_json, load_yaml, resolve_data_yaml
+from roadsignai.io import dump_json, load_yaml, repo_relative, resolve_data_yaml
 
 
 def _resolve_model(cfg: dict[str, Any]) -> str:
@@ -86,8 +86,8 @@ def train_detect(exp_path: Path, fold: int | None = None) -> Path:
         {
             "experiment": cfg["name"],
             "model": model_name,
-            "save_dir": str(save_dir),
-            "best": str(save_dir / "weights" / "best.pt"),
+            "save_dir": repo_relative(save_dir),
+            "best": repo_relative(save_dir / "weights" / "best.pt"),
         },
     )
     return save_dir / "weights" / "best.pt"

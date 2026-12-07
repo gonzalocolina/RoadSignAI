@@ -111,7 +111,7 @@ GTSRB (clasificador de la arquitectura B) y GTSDB vienen de las mismas grabacion
 - el 98 % del clasificador y el **recall 0.95 de dos etapas en GTSDB test están inflados** (marcado en `results.md`, `README.md`, `conclusions.md`);
 - GTSRB **no** se usa para crear datos de detección (p. ej. pegando sus recortes como sintéticos), porque metería el test en train.
 
-Figura: `outputs/figures/gtsrb_gtsdb_test_overlap.jpg`.
+La hoja de pares la regenera `scripts/check_gtsrb_overlap.py` en local y no se versiona: son recortes de GTSRB y GTSDB.
 
 ### Resto de candidatos revisados y descartados
 

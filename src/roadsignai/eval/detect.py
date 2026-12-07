@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from roadsignai import REPO_ROOT
-from roadsignai.io import dump_json, load_yaml, resolve_data_yaml
+from roadsignai.io import dump_json, load_yaml, repo_relative, resolve_data_yaml
 from roadsignai.taxonomy import load_taxonomy
 
 
@@ -44,8 +44,8 @@ def eval_detect(
         device=0 if _cuda() else "cpu",
     )
     metrics = {
-        "weights": str(weights),
-        "speed_reader": str(speed_reader) if speed_reader else None,
+        "weights": repo_relative(weights),
+        "speed_reader": repo_relative(speed_reader) if speed_reader else None,
         "split": split,
         "imgsz": imgsz,
         "precision": _metric(results, "mp"),

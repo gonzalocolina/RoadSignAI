@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 
 from roadsignai import REPO_ROOT
-from roadsignai.io import dump_json
+from roadsignai.io import dump_json, repo_relative
 from roadsignai.taxonomy import load_taxonomy
 
 
@@ -55,7 +55,7 @@ def eval_by_size(weights: Path, data_yaml: Path | None = None, split: str = "tes
             hits[key[1]]["fp"] += max(0, p - g)
             hits[key[1]]["fn"] += max(0, g - p)
 
-    report = {"weights": str(weights), "split": split, "bins": {}}
+    report = {"weights": repo_relative(weights), "split": split, "bins": {}}
     for size in ("small", "medium", "large"):
         tp, fp, fn = hits[size]["tp"], hits[size]["fp"], hits[size]["fn"]
         prec = tp / max(tp + fp, 1)

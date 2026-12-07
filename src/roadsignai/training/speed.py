@@ -21,7 +21,7 @@ from roadsignai.data.speed_crops import (
     load_real_crops,
     speed_keys,
 )
-from roadsignai.io import dump_json, load_yaml
+from roadsignai.io import dump_json, load_yaml, repo_relative
 from roadsignai.training.classify import _device, build_model
 
 MEAN = np.array([0.485, 0.456, 0.406], np.float32)
@@ -139,7 +139,7 @@ def train_speed_reader(exp_path: Path) -> Path:
             torch.save({"state_dict": model.state_dict(), "keys": keys, "imgsz": imgsz, "val_bal_acc": bal, "epoch": epoch}, best_path)
     dump_json(
         REPO_ROOT / "outputs" / "metrics" / f"{cfg['name']}_train.json",
-        {"experiment": cfg["name"], "best": str(best_path.relative_to(REPO_ROOT)), "val_balanced_acc": best,
+        {"experiment": cfg["name"], "best": repo_relative(best_path), "val_balanced_acc": best,
          "n_real_train": len(real_train), "n_real_val": len(real_val), "minutes": (time.time() - t0) / 60},
     )
     return best_path

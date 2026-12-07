@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from roadsignai import REPO_ROOT
-from roadsignai.io import dump_json
+from roadsignai.io import dump_json, repo_relative
 
 
 def export_onnx(weights: Path, imgsz: int = 640, half: bool = False) -> Path:
@@ -20,8 +20,8 @@ def export_onnx(weights: Path, imgsz: int = 640, half: bool = False) -> Path:
     dump_json(
         REPO_ROOT / "outputs" / "metrics" / f"export_{exported_path.stem}.json",
         {
-            "source": str(weights),
-            "onnx": str(dest),
+            "source": repo_relative(weights),
+            "onnx": repo_relative(dest),
             "imgsz": imgsz,
             "half": half,
             "size_mb": round(dest.stat().st_size / (1024**2), 2),

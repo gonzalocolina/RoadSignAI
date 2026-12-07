@@ -7,7 +7,7 @@ import cv2
 import numpy as np
 
 from roadsignai import REPO_ROOT
-from roadsignai.io import dump_json
+from roadsignai.io import dump_json, repo_relative
 
 
 def _cuda_available() -> bool:
@@ -85,7 +85,7 @@ def measure_detector(
 
     label = device_label()
     report = {
-        "weights": str(weights),
+        "weights": repo_relative(weights),
         "backend": backend,
         "fp16": fp16,
         "imgsz": imgsz,

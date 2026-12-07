@@ -35,6 +35,9 @@ yolo11n.pt
 yolo11s.pt
 yolo26n.pt
 outputs/review/
+outputs/figures/yolo11n_test_labels.jpg
+outputs/figures/yolo11n_test_pred.jpg
+outputs/figures/gtsrb_gtsdb_test_overlap.jpg
 
 # Demo weights. DFG is CC BY-NC-SA; see weights/LICENCIA-DFG.md.
 !weights/yolo11s_mc_aug_dfg_640.pt
