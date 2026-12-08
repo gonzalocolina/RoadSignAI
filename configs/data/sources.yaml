@@ -54,7 +54,7 @@ roboflow_spanish:
   name: Roboflow "Spanish traffic signs" (~25 classes)
   role: audit_failed
   status: No se localizó un dataset público con las clases R-1 / R-301_* / S-13 / TP-18
-           y licencia Public Domain citadas en guide.md. Hay datasets latinoamericanos
+           y licencia de dominio público. Hay datasets latinoamericanos
            con códigos R-* distintos. No se usa como train.
 
 mapillary_mtsd:

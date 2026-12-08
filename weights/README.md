@@ -2,7 +2,9 @@
 
 Los `.pt` / `.onnx` de v1 se versionan aquí. Son de **36 clases**: se entrenaron antes de añadir R-301 90 (id 36), así que nunca predicen ese id; los ids 0–35 coinciden con la taxonomía actual cuando caben en GitHub (~5–10 MB).
 
-También están versionados los pesos de la demo, `yolo11s_mc_aug_dfg_640.pt` y `speed_reader.pt`. Se entrenaron con DFG y su licencia es distinta: [LICENCIA-DFG.md](LICENCIA-DFG.md).
+Los detectores YOLO (`.pt` y `.onnx` de YOLO11 y YOLO26) son fine-tuning de checkpoints de Ultralytics y se publican bajo **AGPL-3.0**, igual que el código del repositorio. `classifier_mnv3.pt` y la red de partida de `speed_reader.pt` son MobileNetV3-Small (torchvision, BSD-3-Clause).
+
+También están versionados los pesos de la demo, `yolo11s_mc_aug_dfg_640.pt` y `speed_reader.pt`. Se entrenaron con DFG y, además de lo anterior, no admiten uso comercial: [LICENCIA-DFG.md](LICENCIA-DFG.md).
 
 | archivo | qué |
 |---|---|

@@ -9,7 +9,7 @@ description = "Detección de señales de tráfico españolas (DGT 2025) sobre YO
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [{ name = "RoadSignAI" }]
-license = { text = "MIT" }
+license = { text = "AGPL-3.0-only" }
 dependencies = [
   "ultralytics>=8.3.0",
   "opencv-python-headless>=4.9.0",

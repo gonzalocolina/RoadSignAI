@@ -1,6 +1,6 @@
 # Decisiones de diseño (v1)
 
-Las cinco decisiones que pide `guide.md`, más el contexto necesario para no reabrirlas.
+Cinco decisiones de la v1, con el contexto necesario para no reabrirlas.
 
 ## 1. Dataset
 
@@ -8,7 +8,7 @@ Las cinco decisiones que pide `guide.md`, más el contexto necesario para no rea
 
 **Por qué:**
 
-- No existe un dataset grande, bien documentado y exclusivamente español con clases finas y licencia clara (esto ya estaba contrastado en la guía).
+- No existe un dataset grande, bien documentado y exclusivamente español con clases finas y licencia clara.
 - GTSDB es Vienna Convention, pictogramas compatibles con DGT, 900 escenas reales, split oficial no aleatorio.
 - GTSRB da decenas de miles de crops para la arquitectura B.
 - El dataset Roboflow citado (~1.110 imágenes, 25 clases, Public Domain) **no se localizó**. Los proyectos Roboflow con códigos `R-*` encontrados eran de Brasil/Colombia, no del catálogo DGT.

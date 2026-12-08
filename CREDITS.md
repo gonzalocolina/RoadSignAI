@@ -1,6 +1,6 @@
 # Créditos y licencias de recursos de terceros
 
-El código del repo es MIT (`LICENSE`). Estos recursos **no** son del autor del repo y conservan su licencia original.
+El código y los detectores YOLO se publican bajo AGPL-3.0 (`LICENSE`). Estos recursos **no** son del autor del repo y conservan su licencia original.
 
 ## Pictogramas de señales (`data/signs/catalog/`)
 

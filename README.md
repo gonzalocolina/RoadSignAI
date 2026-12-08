@@ -57,7 +57,7 @@ El repositorio ya incluye directamente el mejor modelo del proyecto (el mismo qu
 - [weights/yolo11s_mc_aug_dfg_640.pt](weights/yolo11s_mc_aug_dfg_640.pt) (19 MB)
 - [weights/speed_reader.pt](weights/speed_reader.pt) (6 MB)
 
-El aviso de licencia (**CC BY-NC-SA 4.0** por DFG y **AGPL-3.0** en el detector) está en [weights/LICENCIA-DFG.md](weights/LICENCIA-DFG.md). El código sigue bajo licencia MIT.
+El repositorio se publica bajo **AGPL-3.0** ([LICENSE](LICENSE)): el detector es un fine-tuning de YOLO11 y el paquete depende de Ultralytics. Esos dos pesos llevan además **CC BY-NC-SA 4.0** por el dataset DFG (atribución obligatoria, sin uso comercial). El aviso está en [weights/LICENCIA-DFG.md](weights/LICENCIA-DFG.md).
 
 Para analizar un vídeo con seguimiento temporal y lectura reforzada de límites de velocidad:
 
@@ -117,6 +117,6 @@ Si quieres entrar en el detalle técnico, las pruebas de rendimiento o cómo se 
 
 ## Licencias y créditos
 
-- **Código fuente:** licencia MIT ([LICENSE](LICENSE)).
-- **Pesos entrenados:** los modelos de detección derivan de checkpoints de Ultralytics (`AGPL-3.0`). `weights/yolo11s_mc_aug_dfg_640.pt` y `weights/speed_reader.pt` incorporan el dataset DFG y quedan sujetos además a su licencia **CC BY-NC-SA 4.0** (solo uso no comercial); ver [weights/LICENCIA-DFG.md](weights/LICENCIA-DFG.md).
+- **Código y pesos YOLO:** AGPL-3.0 ([LICENSE](LICENSE)), copyright (c) 2026 RoadSignAI. Los `.pt` y `.onnx` de detección son fine-tuning de checkpoints de Ultralytics (YOLO11, YOLO26), publicados bajo AGPL-3.0 o licencia Enterprise.
+- **Pesos con DFG:** `weights/yolo11s_mc_aug_dfg_640.pt` y `weights/speed_reader.pt` incorporan el dataset DFG y quedan sujetos además a **CC BY-NC-SA 4.0** (solo uso no comercial, con atribución). `speed_reader.pt` parte de MobileNetV3-Small (torchvision, BSD-3-Clause); la restricción no comercial viene de los recortes de DFG. Ver [weights/LICENCIA-DFG.md](weights/LICENCIA-DFG.md).
 - **Pictogramas, fotos de fondo y citas:** detallados con sus autores y licencias en [CREDITS.md](CREDITS.md).
