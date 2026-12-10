@@ -141,16 +141,30 @@ def jitter_crop(image: np.ndarray, box, rng: np.random.Generator, train: bool) -
     return crop if crop.size else image
 
 
+def shrink(image: np.ndarray, box, sign_px: float) -> tuple[np.ndarray, tuple[float, ...]]:
+    """Scale the image down so the sign box is `sign_px` tall, like a far sign in a dashcam frame.
+
+    The reader then gets a genuinely small crop and enlarges it itself, exactly as
+    at inference. Shrinking and enlarging back here instead would show it smooth
+    blur, never the blocky few-pixel digits of a real far sign.
+    """
+    x1, y1, x2, y2 = box
+    scale = sign_px / max(1e-6, y2 - y1)
+    if scale >= 1:
+        return image, tuple(box)
+    h, w = image.shape[:2]
+    small = cv2.resize(image, (max(1, round(w * scale)), max(1, round(h * scale))), interpolation=cv2.INTER_AREA)
+    return small, (x1 * scale, y1 * scale, x2 * scale, y2 * scale)
+
+
+def random_sign_px(rng: np.random.Generator, low: float = 7.0, high: float = 48.0) -> float:
+    """Sign height for training, log-uniform: as many 8-16 px signs as 24-48 px ones."""
+    return float(np.exp(rng.uniform(np.log(low), np.log(high))))
+
+
 def degrade(crop: np.ndarray, rng: np.random.Generator) -> np.ndarray:
-    """Low resolution, blur, haze, exposure, colour cast, noise and JPEG, as on a far or dusk sign."""
+    """Blur, haze, exposure, colour cast, noise and JPEG, as on a far or dusk sign."""
     out = crop
-    h, w = out.shape[:2]
-    if rng.random() < 0.6:
-        side = int(rng.integers(10, 48))
-        scale = side / max(h, w)
-        if scale < 1:
-            small = cv2.resize(out, (max(4, int(w * scale)), max(4, int(h * scale))), interpolation=cv2.INTER_AREA)
-            out = cv2.resize(small, (w, h), interpolation=cv2.INTER_LINEAR)
     if rng.random() < 0.3:
         k = int(rng.choice([3, 5]))
         out = cv2.GaussianBlur(out, (k, k), 0)
@@ -192,6 +206,66 @@ def stroke_weight(rgba: np.ndarray, rng: np.random.Generator) -> np.ndarray:
     inside = cv2.erode((out[:, :, 3] > 200).astype(np.uint8), kernel, iterations=3).astype(bool)
     out[:, :, :3][inside] = plate[inside]
     return out
+
+
+# Inner white disc of an R-301, as a share of the outer radius (red ring outside it).
+DISC_RADIUS = 0.74
+
+
+def transplant_number(
+    image: np.ndarray, box, render: np.ndarray, rng: np.random.Generator
+) -> np.ndarray | None:
+    """Paint the number of `render` (catalogue R-301, BGRA) into the white disc of a real sign.
+
+    The real crop keeps its red ring, pole, background, light, blur and noise;
+    only the inside of the disc changes. Without this the reader's real data has
+    rounded (Slovenian/Spanish) digits only on 60s, 40s, 50s and 70s and German
+    DIN digits on its 80s, so it learnt "real rounded digits, so not 80" and read
+    clear Spanish 80s as 60. The catalogue numbers are recoloured to the real
+    plate's white and ink levels and softened to the crop's sharpness. Returns
+    None when the disc is too small or washed out to carry a number.
+    """
+    x1, y1, x2, y2 = box
+    cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
+    rx, ry = (x2 - x1) / 2 * DISC_RADIUS, (y2 - y1) / 2 * DISC_RADIUS
+    if min(rx, ry) < 3:
+        return None
+    out = image.astype(np.float32)
+    h, w = image.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    dist = np.sqrt(((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2)
+    inside = dist < 0.9
+    if inside.sum() < 9:
+        return None
+    # Catalogue disc, scaled to the real disc.
+    rh, rw = render.shape[:2]
+    k = DISC_RADIUS * 0.98
+    crop = render[int(rh * (1 - k) / 2) : int(rh * (1 + k) / 2), int(rw * (1 - k) / 2) : int(rw * (1 + k) / 2)]
+    dw, dh = max(2, int(round(2 * rx))), max(2, int(round(2 * ry)))
+    disc = cv2.resize(crop[:, :, :3], (dw, dh), interpolation=cv2.INTER_AREA).astype(np.float32)
+    # Ink -> the darkest real disc pixels, plate -> the brightest, per channel.
+    real = out[inside]
+    lo, hi = np.percentile(real, 5, axis=0), np.percentile(real, 90, axis=0)
+    if float((hi - lo).mean()) < 40:  # washed-out disc: the new number would not show
+        return None
+    ink = float(rng.uniform(0.0, 0.25))
+    lo = lo + (hi - lo) * ink
+    t = disc.mean(axis=2, keepdims=True) / 255.0
+    disc = lo + (hi - lo) * t
+    sigma = float(rng.uniform(0.3, 0.9)) * max(1.0, min(dw, dh) / 24)
+    disc = cv2.GaussianBlur(disc, (0, 0), sigma)
+    canvas = np.zeros_like(out)
+    ox, oy = int(round(cx - dw / 2)), int(round(cy - dh / 2))
+    a0, b0 = max(0, ox), max(0, oy)
+    a1, b1 = min(w, ox + dw), min(h, oy + dh)
+    if a1 <= a0 or b1 <= b0:
+        return None
+    canvas[b0:b1, a0:a1] = disc[b0 - oy : b1 - oy, a0 - ox : a1 - ox]
+    alpha = np.clip((1.0 - dist) / 0.12, 0.0, 1.0)  # soft edge just inside the ring
+    alpha[(yy < b0) | (yy >= b1) | (xx < a0) | (xx >= a1)] = 0
+    blended = out * (1 - alpha[..., None]) + canvas * alpha[..., None]
+    blended += rng.normal(0, float(np.std(real - real.mean(0)) * 0.05 + 1), blended.shape) * alpha[..., None]
+    return np.clip(blended, 0, 255).astype(np.uint8)
 
 
 class SyntheticSpeedSigns:

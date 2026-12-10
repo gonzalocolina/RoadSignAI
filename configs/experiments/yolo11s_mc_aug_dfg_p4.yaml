@@ -1,0 +1,34 @@
+# yolo11s_mc_aug_dfg widened to 41 classes (P-4 glorieta, id 40) and fine-tuned on the same data.
+# Start: python scripts/widen_detector.py weights/yolo11s_mc_aug_dfg_640.pt runs/init/yolo11s_mc_aug_dfg_p4_init.pt
+# The head keeps the 40 trained classes, so a short, gentle fine-tune is enough.
+name: yolo11s_mc_aug_dfg_p4
+task: detect
+architecture: multiclass
+model: runs/init/yolo11s_mc_aug_dfg_p4_init.pt
+imgsz: 640
+epochs: 12
+batch: 4
+device: 0
+amp: true
+patience: 20
+seed: 42
+workers: 4
+optimizer: AdamW
+lr0: 0.0001
+lrf: 0.1
+warmup_epochs: 1
+cos_lr: true
+mosaic: 1.0
+close_mosaic: 4
+hsv_h: 0.015
+hsv_s: 0.7
+hsv_v: 0.4
+degrees: 8.0
+translate: 0.1
+scale: 0.5
+shear: 2.0
+perspective: 0.0005
+fliplr: 0.0
+data: configs/data/dgt_augmented_dfg.yaml
+project: runs/detect
+exist_ok: true

@@ -72,6 +72,10 @@ def train_detect(exp_path: Path, fold: int | None = None) -> Path:
         "plots": True,
         "pretrained": True,
     }
+    # Fine-tunes from a trained detector set their own optimiser, rate and warmup.
+    for key in ("optimizer", "lr0", "lrf", "warmup_epochs"):
+        if key in cfg:
+            kwargs[key] = cfg[key]
     try:
         results = model.train(**kwargs)
         save_dir = Path(results.save_dir)

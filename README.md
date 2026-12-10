@@ -6,7 +6,7 @@
   <img src="docs/demo.gif" alt="Dos trozos de una autovía al atardecer, con las señales recuadradas" width="100%">
 </p>
 
-> En [docs/demo.mp4](docs/demo.mp4) tienes el clip completo con más calidad. Son dos tramos de autovía al atardecer procesados a unos 17 FPS en una GPU integrada Radeon 680M: el sistema detecta cada señal, mantiene su etiqueta estable entre fotogramas para evitar parpadeos y usa un segundo modelo especializado para leer el número de los límites de velocidad.
+> En [docs/demo.mp4](docs/demo.mp4) tienes el clip completo con más calidad. Son dos tramos de autovía al atardecer (1080p, inferencia a 1280 px) procesados a unos 9 FPS en una GPU integrada Radeon 680M: el sistema detecta cada señal, mantiene su etiqueta estable entre fotogramas para evitar parpadeos y usa un segundo modelo especializado para leer el número de los límites de velocidad.
 
 ---
 
@@ -28,7 +28,7 @@ RoadSignAI nace para cubrir ese hueco y sirve principalmente para tres cosas:
 
 El proyecto combina varias piezas diseñadas para compensar la falta de datos españoles reales:
 
-1. **Taxonomía DGT 2025 (40 clases):** un mapeo reproducible (`configs/taxonomy.yaml`) que traduce señales europeas compatibles con la Convención de Viena a 40 clases frecuentes en España: límites de velocidad (`R-301` de 20 a 120), prioridad (`R-1`, `R-2`, `R-3`), prohibiciones (`R-100`, `R-101`, `R-303`, `R-305`, `R-306`), advertencias de peligro (`P-1`, `P-3`, `P-13a/b`, `P-14b`, `P-15`, `P-17a`, `P-18`, `P-19`, `P-20a`, `P-21a`, `P-22b`, `P-50`), obligaciones (`R-400`, `R-401`, `R-402`), fin de prohibición (`R-500`, `R-501_80`, `R-502`) e indicación (`S-13`).
+1. **Taxonomía DGT 2025 (41 clases):** un mapeo reproducible (`configs/taxonomy.yaml`) que traduce señales europeas compatibles con la Convención de Viena a 41 clases frecuentes en España: límites de velocidad (`R-301` de 20 a 120), prioridad (`R-1`, `R-2`, `R-3`), prohibiciones (`R-100`, `R-101`, `R-303`, `R-305`, `R-306`), advertencias de peligro (`P-1`, `P-3`, `P-4`, `P-13a/b`, `P-14b`, `P-15`, `P-17a`, `P-18`, `P-19`, `P-20a`, `P-21a`, `P-22b`, `P-50`), obligaciones (`R-400`, `R-401`, `R-402`), fin de prohibición (`R-500`, `R-501_80`, `R-502`) e indicación (`S-13`).
 2. **Detector principal (`YOLO11s`):** localiza las señales en la escena y asigna su clase DGT. En el repositorio también se comparan alternativas más ligeras (`YOLO11n`, `YOLO26n`) y un enfoque en dos etapas.
 3. **Lector específico de límites de velocidad (`--speed-reader`):** en carreteras españolas el detector suele encontrar bien las señales `R-301`, pero la tipografía más redonda o el fondo amarillo de las señales de obras hacen que confunda números parecidos (por ejemplo `80` con `60` o `30` con `50`). Para resolverlo, un segundo modelo ligero (`MobileNetV3-Small` a 96 px) relee el número directamente sobre el recorte original de alta resolución.
 4. **Seguimiento temporal en vídeo:** usa **BoT-SORT** junto con una votación ponderada por confianza a lo largo del recorrido de cada señal, reduciendo falsos parpadeos y cambios bruscos de etiqueta.
@@ -66,7 +66,7 @@ roadsignai infer-video \
   --source tu_video.mp4 \
   --weights weights/yolo11s_mc_aug_dfg_640.pt \
   --speed-reader weights/speed_reader.pt \
-  --imgsz 960
+  --imgsz 1280
 ```
 
 Por defecto, el vídeo anotado se guarda en `outputs/videos/`. Si quieres probarlo sobre una fotografía suelta, puedes usar el detector directamente con:
@@ -81,8 +81,8 @@ La imagen resultante se guarda en `outputs/figures/`.
 
 ### ¿Qué diferencia hay respecto al resto de pesos de `weights/`?
 
-- **`weights/yolo11s_mc_aug_dfg_640.pt` + `weights/speed_reader.pt` (recomendado, el de la demo):** cubre las **40 clases** DGT 2025, combina GTSDB, las fotos españolas de UAH, datos sintéticos, el dataset DFG y el lector específico de velocidades. Alcanza **~0,90 mAP50** tanto en el test español (UAH) como en el alemán (GTSDB). Uso no comercial: [weights/LICENCIA-DFG.md](weights/LICENCIA-DFG.md).
-- **`weights/yolo11s_mc_640.pt` y los demás pesos v1:** son los modelos iniciales de **36 clases** entrenados solo con GTSDB (sin DFG, ni UAH, ni sintéticos). Se conservan en el repo para reproducir la comparativa histórica de [docs/results.md](docs/results.md); en carreteras españolas se quedan en ~0,30 mAP50 y no incluyen clases como `R-301 40`, `R-301 90`, `S-13` o `R-303`.
+- **`weights/yolo11s_mc_aug_dfg_640.pt` + `weights/speed_reader.pt` (recomendado, el de la demo):** cubre las **41 clases** DGT 2025, combina GTSDB, las fotos españolas de UAH, datos sintéticos, el dataset DFG y el lector específico de velocidades. Alcanza **0,914 mAP50** en el test alemán (GTSDB) y **0,896 mAP50** en el español (UAH). Uso no comercial: [weights/LICENCIA-DFG.md](weights/LICENCIA-DFG.md).
+- **`weights/yolo11s_mc_640.pt` y los demás pesos v1:** son los modelos iniciales de **36 clases** entrenados solo con GTSDB (sin DFG, ni UAH, ni sintéticos). Se conservan en el repo para reproducir la comparativa histórica de [docs/results.md](docs/results.md); en carreteras españolas se quedan en ~0,30 mAP50 y no incluyen clases como `R-301 40`, `R-301 90`, `S-13`, `R-303` o `P-4`.
 
 Si quieres reentrenar cualquiera de ellos por tu cuenta, tienes los pasos completos en [docs/datasets.md](docs/datasets.md).
 
@@ -94,7 +94,7 @@ Prefiero dejar claro dónde falla el sistema antes que vender métricas infladas
 
 - **Señales muy lejanas o pequeñas:** cuando una señal mide menos de ~25 px de alto en el fotograma original, tanto el detector como el lector de velocidad pierden fiabilidad con rapidez.
 - **Confusiones puntuales con el asfalto o carteles:** en vídeo, elementos como un `40` pintado sobre el carril pueden llegar a confundirse con una señal circular de límite.
-- **Catálogo parcial:** reconoce 40 de las señales más habituales, no todo el catálogo completo de la DGT.
+- **Catálogo parcial:** reconoce 41 de las señales más habituales, no todo el catálogo completo de la DGT.
 - **Uso no apto para conducción:** no sustituye la atención humana ni cumple los requisitos de fiabilidad ni latencia de un sistema embarcado en vehículo.
 
 ---
@@ -105,7 +105,7 @@ Si quieres entrar en el detalle técnico, las pruebas de rendimiento o cómo se 
 
 | Documento | Qué encontrarás |
 |---|---|
-| [docs/taxonomy.md](docs/taxonomy.md) | Lista de las 40 clases DGT 2025, códigos y mapeo desde GTSDB |
+| [docs/taxonomy.md](docs/taxonomy.md) | Lista de las 41 clases DGT 2025, códigos y mapeo desde GTSDB |
 | [docs/datasets.md](docs/datasets.md) | Origen de las fotos, descarga, generación sintética y entrenamiento |
 | [docs/results.md](docs/results.md) | Métricas completas, intervalos de confianza y benchmarks en GTX 1650 y Radeon 680M |
 | [docs/dataset_audit.md](docs/dataset_audit.md) | Auditoría de errores en los datos originales, correcciones y contaminación GTSRB/GTSDB |

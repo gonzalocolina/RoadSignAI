@@ -46,7 +46,7 @@ def _size_ok(
     return (w * h) <= max_area_frac * fw * fh
 
 
-# Display levels: the label only gets more specific as the sign gets readable.
+# Display levels: the label gets more specific as the sign gets readable.
 LEVEL_NONE, LEVEL_FAMILY, LEVEL_CODE, LEVEL_CLASS = 0, 1, 2, 3
 
 FAMILY_LABEL = {
@@ -97,7 +97,8 @@ class _Track:
     level: int = LEVEL_NONE
     shown_key: str | None = None
     shown_class: int | None = None
-    readable_hits: int = 0
+    readable_hits: int = 0  # confident detector boxes: enough to name the code
+    number_hits: int = 0  # ...whose number the speed reader is also sure of
 
     def vote(self, class_id: int, weight: float) -> None:
         self.votes[class_id] = self.votes.get(class_id, 0.0) + weight
@@ -117,13 +118,17 @@ class TrackSmoother:
       and mildly by size. On the Spanish videos a box at conf >= 0.85 names the
       right class 88-100% of the time even at 8-15 model px; below 0.5 it is
       27-54% at any size, so confidence, not size, decides
-    - the label only gets more specific: family ("Peligro"), then the code
-      ("R-301 — Velocidad máxima"), then the class ("R-301 90"). Each level needs one
-      candidate with `label_share` of the vote; code and class also need the sign
-      read `min_readable` times at `read_conf` or more (and `read_side` model px).
-      A shown label is replaced only when another candidate wins an absolute
-      majority (`switch_share`) of the whole-track vote, so a split vote keeps
-      what is on screen
+    - the label gets more specific as the sign gets readable: family ("Peligro"),
+      then the code ("R-301 — Velocidad máxima"), then the class ("R-301 90"). Each
+      level needs one candidate with `label_share` of the vote; code and class also
+      need the sign read `min_readable` times at `read_conf` or more (and
+      `read_side` model px). For a re-read speed limit the class also needs the
+      reader at `read_conf` that many times: the detector names the code, the
+      reader the number
+    - a shown code or class that falls below `switch_share` of the whole-track
+      vote steps back to the less specific level until a candidate reaches
+      `label_share` again, so a split vote shows "Peligro", not the wrong
+      pictogram; a family is replaced when another wins an absolute majority
     - boxes on the same sign (per-class NMS keeps a 60 and a 90 on one disc, or the
       tracker re-ids it) fold into one track and pool their votes
     - aspect / max-area gates against billboards; no minimum side, so far signs stay
@@ -284,9 +289,21 @@ class TrackSmoother:
     def _vote(self, tr: _Track, det: OverlayDet) -> None:
         side = self._model_side(det.xyxy)
         conf = float(det.conf)
-        tr.readable_hits += side >= self.read_side and conf >= self.read_conf
         size_w = float(np.clip(side / (2 * self.read_side), 0.5, 2.0))
-        tr.vote(det.class_id, conf**self.conf_power * size_w)
+        weight = conf**self.conf_power * size_w
+        if det.class_probs:
+            # The detector says how sure it is of a speed limit; the reader spreads
+            # that weight over the numbers. An unsure reading then does not make the
+            # sign look less like a speed limit next to some other family.
+            for cls, p in det.class_probs.items():
+                tr.vote(cls, weight * p)
+            number_read = max(det.class_probs.values()) >= self.read_conf
+        else:
+            tr.vote(det.class_id, weight)
+            number_read = True
+        readable = side >= self.read_side and conf >= self.read_conf
+        tr.readable_hits += readable
+        tr.number_hits += readable and number_read
 
     def _spawn(self, det: OverlayDet) -> int:
         tid = self._next_id
@@ -342,6 +359,7 @@ class TrackSmoother:
                 ta.tracker_ids |= tb.tracker_ids
                 ta.hits += tb.hits
                 ta.readable_hits += tb.readable_hits
+                ta.number_hits += tb.number_hits
                 if tb.level > ta.level:
                     ta.level, ta.shown_key, ta.shown_class = tb.level, tb.shown_key, tb.shown_class
                 if tb.missed < ta.missed:
@@ -393,10 +411,31 @@ class TrackSmoother:
                 best[level] = (level, key, mass / total, cls)
         return [best[level] for level in (LEVEL_FAMILY, LEVEL_CODE, LEVEL_CLASS)]
 
+    def _share(self, tr: _Track, level: int, key: str) -> float:
+        total = sum(tr.votes.values()) or 1.0
+        mass = sum(w for cls, w in tr.votes.items() if self._key(cls, level) == key)
+        return mass / total
+
+    def _key(self, class_id: int, level: int) -> str:
+        sign = self.taxonomy.by_id(class_id)
+        return {LEVEL_FAMILY: sign.family, LEVEL_CODE: sign.code, LEVEL_CLASS: sign.key}[level]
+
     def _label(self, tr: _Track) -> tuple[int, str]:
+        # A specific label stays only while the vote backs it. When two pictograms
+        # split the vote (a hazy triangle read as pedestrians, then as traffic
+        # lights), fall back to what is still certain (the code, else the family)
+        # instead of flipping between them; `label_share` brings the class back.
+        while tr.level > LEVEL_FAMILY and tr.shown_class is not None:
+            if self._share(tr, tr.level, tr.shown_key) >= self.switch_share:
+                break
+            tr.level -= 1
+            tr.shown_key = self._key(tr.shown_class, tr.level)
         readable = tr.readable_hits >= self.min_readable
+        number_read = tr.number_hits >= self.min_readable
         for level, key, share, cls in self._candidates(tr):
             if level > LEVEL_FAMILY and not readable:
+                continue
+            if level == LEVEL_CLASS and not number_read:
                 continue
             if level > tr.level and share >= self.label_share:
                 tr.level, tr.shown_key, tr.shown_class = level, key, cls

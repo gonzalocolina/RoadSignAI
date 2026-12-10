@@ -83,18 +83,34 @@ def test_time_and_visibility_gate():
         assert sparse.update([], frame_shape=shape) == []
 
 
-def test_shown_class_changes_only_for_an_absolute_majority():
+def test_split_vote_steps_back_instead_of_flipping():
     sm = TrackSmoother(fps=30, min_hits=1, min_conf=0.2)
     shape = (720, 1280)
     box = (200, 200, 260, 260)
     for _ in range(6):
         shown = sm.update([_det(box, class_id=3)], frame_shape=shape)
-    assert shown[0].class_id == 3
+    assert shown[0].label.startswith("R-301 60")
     for _ in range(6):  # a tie does not change what is on screen
         shown = sm.update([_det(box, class_id=5, track_id=1)], frame_shape=shape)
-    assert shown[0].class_id == 3
+    assert shown[0].label.startswith("R-301 60")
+    # 60 has lost the majority and 80 has not won it: only the code is certain
     shown = sm.update([_det(box, class_id=5, track_id=1)], frame_shape=shape)
-    assert shown[0].class_id == 5
+    assert shown[0].label == "R-301 — Velocidad máxima"
+    for _ in range(10):  # 80 reaches label_share: the number comes back
+        shown = sm.update([_det(box, class_id=5, track_id=1)], frame_shape=shape)
+    assert shown[0].label.startswith("R-301 80")
+
+
+def test_two_pictograms_splitting_the_vote_show_the_family():
+    sm = TrackSmoother(fps=30, min_hits=1, min_conf=0.2)
+    shape = (720, 1280)
+    box = (200, 200, 260, 260)
+    for _ in range(6):  # pedestrians, then traffic lights, then pedestrians
+        shown = sm.update([_det(box, class_id=26)], frame_shape=shape)
+    assert shown[0].label.startswith("P-20a")
+    for _ in range(7):
+        shown = sm.update([_det(box, class_id=25)], frame_shape=shape)
+    assert shown[0].label == "Peligro"
 
 
 SHAPE = (1080, 1920)  # 640 input: 3 frame px = 1 model px
@@ -177,3 +193,29 @@ def test_early_blip_does_not_block_confirmation():
     for _ in range(10):
         shown = sm.update([_det(box)], SHAPE)
     assert len(shown) == 1
+
+
+def _read(class_id, side, conf, probs, x=900, y=400):
+    return OverlayDet(xyxy=(x, y, x + side, y + side), class_id=class_id, conf=conf, track_id=1, class_probs=probs)
+
+
+def test_unsure_number_reading_keeps_the_speed_limit_code():
+    sm = TrackSmoother(fps=30, min_hits=1, min_conf=0.2)
+    # a confident speed limit whose number the reader cannot settle: the code, never a number
+    split = [{5: 0.5, 3: 0.4, 37: 0.1}, {3: 0.5, 5: 0.4, 37: 0.1}]
+    for i in range(10):
+        shown = sm.update([_read(5 if i % 2 == 0 else 3, 60, 0.9, split[i % 2])], SHAPE)
+    assert shown[0].label == "R-301 — Velocidad máxima"
+    # the reader becomes sure: the number shows
+    for _ in range(12):
+        shown = sm.update([_read(5, 75, 0.9, {5: 0.95, 3: 0.05})], SHAPE)
+    assert shown[0].label.startswith("R-301 80")
+
+
+def test_unsure_reading_does_not_hand_the_sign_to_another_family():
+    sm = TrackSmoother(fps=30, min_hits=1, min_conf=0.2)
+    # one confident Stop box, then speed-limit boxes whose number is uncertain
+    shown = sm.update([_det((900, 400, 960, 460), class_id=14, conf=0.8)], SHAPE)
+    for _ in range(4):
+        shown = sm.update([_read(37, 60, 0.75, {37: 0.4, 3: 0.35, 5: 0.25})], SHAPE)
+    assert shown[0].label != "Prioridad"

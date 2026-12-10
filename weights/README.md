@@ -18,7 +18,7 @@ También están versionados los pesos de la demo, `yolo11s_mc_aug_dfg_640.pt` y 
 | `classifier_mnv3.pt` | MobileNetV3-Small, 36 clases DGT, 98.0% test GTSRB |
 | `yolo11n_mc_960.pt` | ablation 960 px, mAP50 test 0.454 |
 | `yolo11s_mc_aug_640.pt` | 40 clases, GTSDB + UAH + sintéticos; mAP50 GTSDB 0.828 / UAH 0.740. **No versionado** |
-| `yolo11s_mc_aug_dfg_640.pt` | lo anterior + DFG; mAP50 GTSDB 0.884 / UAH 0.795. CC BY-NC-SA. **Versionado** ([LICENCIA-DFG.md](LICENCIA-DFG.md)) |
-| `speed_reader.pt` | lector de R-301 (MobileNetV3-Small, 96 px, 10 velocidades) para `--speed-reader`; con el anterior, mAP50 GTSDB 0.897 / UAH 0.899. CC BY-NC-SA (recortes DFG). **Versionado** ([LICENCIA-DFG.md](LICENCIA-DFG.md)) |
+| `yolo11s_mc_aug_dfg_640.pt` | 41 clases (+ DFG y `P-4` glorieta); mAP50 GTSDB 0.892 / UAH 0.804. CC BY-NC-SA. **Versionado** ([LICENCIA-DFG.md](LICENCIA-DFG.md)) |
+| `speed_reader.pt` | lector de R-301 (MobileNetV3-Small, 96 px, 10 velocidades) para `--speed-reader`; con el anterior, mAP50 GTSDB 0.914 / UAH 0.896. CC BY-NC-SA (recortes DFG). **Versionado** ([LICENCIA-DFG.md](LICENCIA-DFG.md)) |
 
 Entrenar de nuevo: `python -m roadsignai.cli train --exp yolo11n_mc_640` o `yolo11s_mc_640`.

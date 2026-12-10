@@ -48,6 +48,20 @@ class SpeedReader:
             logits = self.model(self._torch.stack(crops).to(self.device))
             return self._torch.softmax(logits.float(), 1).cpu().numpy()
 
+    def readings(self, frame: np.ndarray, boxes: np.ndarray, cls: np.ndarray) -> list[dict[int, float] | None]:
+        """Per box: {R-301 class id: probability} for boxes the detector calls R-301, else None.
+
+        For video: the track vote takes "is it a speed limit" from the detector and
+        "which number" from this distribution, instead of one product confidence.
+        """
+        out: list[dict[int, float] | None] = [None] * len(cls)
+        idx = [i for i, c in enumerate(cls) if int(c) in self.family]
+        if idx:
+            probs = self.read(frame, boxes[idx])
+            for i, p in zip(idx, probs):
+                out[i] = {int(c): float(v) for c, v in zip(self.class_ids, p)}
+        return out
+
     def refine(
         self, frame: np.ndarray, boxes: np.ndarray, cls: np.ndarray, conf: np.ndarray, nms_iou: float = 0.6
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:

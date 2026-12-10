@@ -25,6 +25,9 @@ class OverlayDet:
     conf: float
     track_id: int | None = None
     label: str | None = None
+    # Speed limits re-read by the speed reader: its probability for each R-301 class.
+    # `class_id` is then the most likely number and `conf` stays the detector's.
+    class_probs: dict[int, float] | None = None
 
 
 def draw_detections(

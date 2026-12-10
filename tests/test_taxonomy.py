@@ -8,9 +8,9 @@ from roadsignai.data.gtsdb import box_to_yolo, parse_gt_line, split_for_index
 from roadsignai.taxonomy import load_taxonomy
 
 
-def test_taxonomy_has_25_to_40_classes():
+def test_taxonomy_has_25_to_45_classes():
     tax = load_taxonomy()
-    assert 25 <= tax.n_classes <= 40
+    assert 25 <= tax.n_classes <= 45
     assert tax.n_classes == len(set(c.key for c in tax.classes))
     assert tax.n_classes == len(set(c.id for c in tax.classes))
 

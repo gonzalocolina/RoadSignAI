@@ -1,6 +1,6 @@
 # Conclusiones
 
-La demo que se publica es el detector de 40 clases entrenado con DFG y el lector de velocidad: mAP50 **0.897** en GTSDB y **0.899** en UAH, seguimiento con **BoT-SORT**, unos 17 FPS en la Radeon 680M del vídeo. Esos dos pesos son de uso no comercial. El detalle está en [results.md](results.md).
+La demo que se publica es el detector de 41 clases entrenado con DFG (incluyendo `P-4` glorieta) y el lector de velocidad: mAP50 **0.914** en GTSDB y **0.896** en UAH (0.906 en las 40 clases anteriores), seguimiento con **BoT-SORT**, unos 9 FPS a 1280 px en la Radeon 680M del vídeo. Esos dos pesos son de uso no comercial. El detalle está en [results.md](results.md).
 
 Lo que sigue es el cierre de la v1, medida en la GTX 1650 con 36 clases y solo GTSDB. Esas cifras describen esa comparativa, no el modelo de la demo.
 

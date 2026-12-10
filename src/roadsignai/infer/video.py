@@ -96,10 +96,9 @@ def infer_video(
             clss = r0.boxes.cls.cpu().numpy().astype(int)
             ids = r0.boxes.id
             track_ids = ids.cpu().numpy().astype(int) if ids is not None else [None] * len(clss)
-            if reader is not None:
-                clss, confs, _ = reader.refine(frame, xyxy, clss, confs, nms_iou=1.0)
-            for box, score, cls_id, tid in zip(xyxy, confs, clss, track_ids):
-                class_id = int(cls_id)
+            readings = reader.readings(frame, xyxy, clss) if reader is not None else [None] * len(clss)
+            for box, score, cls_id, tid, probs in zip(xyxy, confs, clss, track_ids, readings):
+                class_id = int(cls_id) if probs is None else max(probs, key=probs.get)
                 label = None
                 if clf is not None:
                     crop = crop_with_pad(frame, box)
@@ -113,6 +112,7 @@ def infer_video(
                         conf=float(score),
                         track_id=int(tid) if tid is not None else None,
                         label=label,
+                        class_probs=probs,
                     )
                 )
         dets = smoother.update(dets, frame.shape)

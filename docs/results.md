@@ -12,27 +12,27 @@ Train: GTSDB train + UAH train revisado + sintéticos SVG (2222 imágenes). Para
 |---|---|---|---|---:|
 | GTSDB (300 img) | v1 `yolo11s_mc_640` | 0.626 [0.598, 0.709] | 0.501 [0.481, 0.575] | 349 |
 | GTSDB (300 img) | `yolo11s_mc_aug` | 0.828 [0.792, 0.895] | 0.718 [0.686, 0.782] | 349 |
-| GTSDB (300 img) | `yolo11s_mc_aug_dfg` | **0.884** [0.859, 0.950] | **0.768** [0.746, 0.834] | 349 |
+| GTSDB (300 img) | `yolo11s_mc_aug_dfg` (41 cl., +P-4) | **0.892** [0.863, 0.949] | **0.775** [0.750, 0.831] | 349 |
 | UAH España (221 img) | v1 `yolo11s_mc_640` | 0.298 [0.270, 0.380] | 0.245 [0.218, 0.313] | 299* |
 | UAH España (221 img) | `yolo11s_mc_aug` | 0.740 [0.691, 0.813] | 0.595 [0.553, 0.659] | 329 |
-| UAH España (221 img) | `yolo11s_mc_aug_dfg` | **0.795** [0.747, 0.847] | **0.639** [0.593, 0.689] | 329 |
+| UAH España (221 img) | `yolo11s_mc_aug_dfg` (41 cl., +P-4) | **0.804** [0.756, 0.857] | **0.647** [0.599, 0.696] | 335 |
 
 \* v1 no predice R-301 90/40, S-13 ni R-303: Ultralytics ignora esas cajas para v1. El test UAH es de las mismas campañas de fotos que el train UAH (categorías distintas), así que no es un test de otra cámara. Clases más flojas en UAH: límites R-301 (los números se confunden), P-20a y P-17a (1 caja cada una).
 
-`yolo11s_mc_aug_dfg` añade DFG train (5254 imágenes, CC BY-NC-SA: pesos no comerciales); 80 épocas, mejor época 61. Bootstrap pareado frente a `yolo11s_mc_aug` (mismos remuestreos): GTSDB mAP50 +0.061 [+0.021, +0.106]; UAH +0.047 [−0.002, +0.094]. Mejora clara en GTSDB y probable en UAH. Siguen flojos los números de R-301 en UAH (30, 80, 90 y 100 por debajo de 0.5).
+`yolo11s_mc_aug_dfg` añade DFG train (5254 imágenes, CC BY-NC-SA: pesos no comerciales); 80 épocas, mejor época 61, seguido de un ajuste fino de 12 épocas (AdamW, lr 1e-4) tras ampliar la cabeza a 41 clases con `P-4` (glorieta: 31 cajas DFG, 5 UAH train y 55 sintéticas SVG; 6 cajas en UAH test con AP50 0.572, 12 en DFG val con AP50 0.995). Sin regresión en las 40 clases previas (bootstrap pareado frente al modelo de 40 clases: GTSDB +0.008 [−0.028, +0.039], UAH 40 clases +0.019 [−0.007, +0.047]). Siguen flojos los números de R-301 solo con el detector.
 
 ## Lector de límites de velocidad (`--speed-reader`)
 
-En UAH el detector encontraba los R-301 pero leía mal el número (80→60, 30→50, 90→50), también en señales de más de 100 px: los números españoles son más redondos que los alemanes y las de obras tienen fondo amarillo. Un MobileNetV3-Small (96 px) vuelve a leer el número de cada caja que el detector llama R-301, sobre el recorte de la imagen original; confianza final = detector × lector. Se entrena con recortes reales de train (GTSDB, UAH, DFG; sin GTSRB, que contiene el test GTSDB) y señales del catálogo generadas al vuelo (fondo amarillo, grosor de trazo, neblina, baja resolución). R-301 90 tiene una sola caja real: el `R-301_90.svg` del catálogo era un texto en DejaVu Sans y el lector leía 30/80 en 90 reales de 60+ px; ahora es el 6 del R-301 60 girado 180° (UAH AP50 de R-301 90: 0.60 → 0.99).
+En UAH el detector encontraba los R-301 pero leía mal el número (80→60, 30→50, 90→50), también en señales de más de 100 px: los números españoles son más redondos que los alemanes y las de obras tienen fondo amarillo. Un MobileNetV3-Small (96 px) vuelve a leer el número de cada caja que el detector llama R-301, sobre el recorte de la imagen original; confianza final = detector × lector. Se entrena con recortes reales de train (GTSDB, UAH, DFG; sin GTSRB, que contiene el test GTSDB) y señales del catálogo generadas al vuelo (fondo amarillo, grosor de trazo, neblina). Al 60 % de las muestras se les reduce la señal a 7–48 px antes de recortar, como llega una señal lejana, y al 30 % se les pinta un número del catálogo dentro del disco de una señal real: los 80 reales de train son 41 y casi todos alemanes, y sin ese trasplante el lector aprendía «número redondo real → 60». Los recortes pequeños se amplían a 96 px con interpolación bilineal, igual que en entrenamiento (antes INTER_AREA, que al ampliar deja los dígitos en bloques). R-301 90 tiene una sola caja real: el `R-301_90.svg` del catálogo era un texto en DejaVu Sans y el lector leía 30/80 en 90 reales de 60+ px; ahora es el 6 del R-301 60 girado 180° (UAH AP50 de R-301 90: 0.60 → 0.99).
 
-| test | `yolo11s_mc_aug_dfg` | + lector | pareado |
-|---|---:|---:|---:|
-| GTSDB mAP50 | 0.884 | **0.897** [0.873, 0.964] | +0.013 [+0.002, +0.027] |
-| UAH mAP50 | 0.795 | **0.899** [0.859, 0.947] | +0.104 [+0.077, +0.135] |
+| test | `yolo11s_mc_aug_dfg` | + lector |
+|---|---:|---:|
+| GTSDB mAP50 | 0.892 | **0.914** [0.890, 0.970] |
+| UAH mAP50 (41 cl.) | 0.804 | **0.896** [0.857, 0.944] |
 
-Acierto del número sobre las cajas reales de test: UAH 94 % (93 cajas), GTSDB 98 % (129). Coste: ~6 ms por fotograma con algún R-301 (680M).
+Acierto del número sobre las cajas reales de test: UAH 97 % (93 cajas), GTSDB 99 % (129). Con las mismas cajas reducidas a 13 / 16 / 20 px de alto: 70 / 80 / 89 % (antes 60 / 71 / 84 %). Coste: ~6 ms por fotograma con algún R-301 (680M).
 
-Resolución del vídeo: mismo clip de autopista (todos los límites son 90) en 1080p y reducido a 480p a 3.2 Mbps. Acierto del lector por fotograma según el alto de la señal medido en 1080p: 30–50 px 92 % frente a 30 %, ≥ 50 px 93 % frente a 92 %, 20–30 px 28 % frente a 0 %. El lector recorta del fotograma original, así que la resolución de la cámara le llega aunque el detector infiera a 960 px. Por debajo de ~25 px reales en el fotograma, sea cual sea la resolución, el número deja de ser fiable; su peso en el voto del track baja con la confianza del lector.
+Resolución del vídeo: mismo clip de autopista (todos los límites son 90) en 1080p y reducido a 480p a 3.2 Mbps. Acierto del lector por fotograma según el alto de la señal medido en 1080p: 30–50 px 92 % frente a 30 %, ≥ 50 px 93 % frente a 92 %, 20–30 px 28 % frente a 0 %. El lector recorta del fotograma original, así que la resolución de la cámara le llega aunque el detector infiera a 960 px. Por debajo de ~25 px reales en el fotograma, sea cual sea la resolución, el número deja de ser fiable; en el vídeo el lector no sustituye la clase: reparte el voto del track entre velocidades según su probabilidad, y la etiqueta solo muestra el número cuando alguna lectura con la señal ya legible supera la confianza mínima. Hasta entonces se queda en «R-301 — Velocidad máxima».
 
 ## Comparación (test GTSDB, 36 clases salvo nota)
 

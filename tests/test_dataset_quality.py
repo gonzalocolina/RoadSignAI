@@ -157,6 +157,8 @@ def test_r301_40_is_appended_not_inserted():
     assert tax.by_key("R-301_40").id == 37
     assert tax.by_key("R-301_90").id == 36
     assert DFG_TO_DGT["II-30-40"] == "R-301_40"
+    assert tax.by_key("P-4").id == 40  # the 40 trained classes keep their ids
+    assert DFG_TO_DGT["I-30"] == "P-4"
 
 
 def test_dfg_curves_are_not_swapped():

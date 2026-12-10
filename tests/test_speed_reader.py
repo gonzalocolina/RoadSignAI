@@ -40,3 +40,35 @@ def test_eval_crop_is_deterministic_and_uses_read_pad() -> None:
     assert (a == b).all()
     side = int(round(100 * (1 + 2 * READ_PAD)))
     assert a.shape[:2] == (side, side)
+
+
+def test_shrink_makes_the_sign_the_requested_height() -> None:
+    from roadsignai.data.speed_crops import shrink
+
+    image = np.zeros((300, 300, 3), np.uint8)
+    small, box = shrink(image, (100, 100, 200, 200), 12)
+    assert abs((box[3] - box[1]) - 12) < 1e-6
+    assert small.shape[0] == 36
+    same, box2 = shrink(image, (100, 100, 110, 110), 20)  # never enlarges
+    assert same is image and box2 == (100, 100, 110, 110)
+
+
+def test_transplant_changes_only_the_disc() -> None:
+    from roadsignai.data.speed_crops import transplant_number
+
+    rng = np.random.default_rng(0)
+    image = np.full((120, 120, 3), 90, np.uint8)  # background
+    cv2_circle = __import__("cv2").circle
+    cv2_circle(image, (60, 60), 40, (30, 30, 200), -1)  # red ring
+    cv2_circle(image, (60, 60), 30, (235, 235, 235), -1)  # white plate
+    cv2_circle(image, (60, 60), 8, (20, 20, 20), -1)  # some ink
+    render = np.zeros((100, 100, 4), np.uint8)
+    render[:, :] = (255, 255, 255, 255)
+    render[45:55, 30:70, :3] = 0  # a dark bar instead of digits
+    out = transplant_number(image, (20, 20, 100, 100), render, rng)
+    assert out is not None
+    assert (out[:15] == image[:15]).all()  # background untouched
+    assert (out[60, 22] == image[60, 22]).all()  # ring untouched
+    assert out[60, 45].mean() < 150  # the new bar is painted in the disc
+    flat = np.full((120, 120, 3), 200, np.uint8)  # washed-out disc: nothing to read
+    assert transplant_number(flat, (20, 20, 100, 100), render, rng) is None

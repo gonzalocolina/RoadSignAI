@@ -41,6 +41,7 @@ DFG_TO_DGT: dict[str, str] = {
     "II-30-40": "R-301_40",
     "II-26": "R-303",  # no left turn (II-26.1, no right turn, stays painted out)
     "III-6": "S-13",  # pedestrian crossing, blue square
+    "I-30": "P-4",  # roundabout ahead
     "II-30-50": "R-301_50",
     "II-30-60": "R-301_60",
     "II-30-70": "R-301_70",

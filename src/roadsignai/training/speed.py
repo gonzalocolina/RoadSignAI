@@ -19,7 +19,11 @@ from roadsignai.data.speed_crops import (
     extract_real_crops,
     jitter_crop,
     load_real_crops,
+    random_sign_px,
+    shrink,
     speed_keys,
+    stroke_weight,
+    transplant_number,
 )
 from roadsignai.io import dump_json, load_yaml, repo_relative
 from roadsignai.training.classify import _device, build_model
@@ -29,21 +33,37 @@ STD = np.array([0.229, 0.224, 0.225], np.float32)
 
 
 def to_tensor(crop_bgr: np.ndarray, imgsz: int) -> torch.Tensor:
-    rgb = cv2.cvtColor(cv2.resize(crop_bgr, (imgsz, imgsz), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB)
+    # Shrinking: INTER_AREA. Enlarging a small far-away crop: INTER_LINEAR, because
+    # INTER_AREA upscales like nearest-neighbour and turns the digits into blocks.
+    interp = cv2.INTER_AREA if max(crop_bgr.shape[:2]) >= imgsz else cv2.INTER_LINEAR
+    rgb = cv2.cvtColor(cv2.resize(crop_bgr, (imgsz, imgsz), interpolation=interp), cv2.COLOR_BGR2RGB)
     return torch.from_numpy(((rgb.astype(np.float32) / 255.0 - MEAN) / STD).transpose(2, 0, 1).copy())
 
 
 class TrainCrops(Dataset):
-    """Each item picks a class uniformly, then a real crop (p_real) or a fresh synthetic one."""
+    """Each item picks a class uniformly, then a real sign with that number painted in
+    (p_transplant), a real crop of the class (p_real) or a fresh synthetic one."""
 
-    def __init__(self, real, synth: SyntheticSpeedSigns, n_items: int, imgsz: int, p_real: float) -> None:
+    def __init__(
+        self,
+        real,
+        synth: SyntheticSpeedSigns,
+        n_items: int,
+        imgsz: int,
+        p_real: float,
+        p_small: float = 0.6,
+        p_transplant: float = 0.0,
+    ) -> None:
         self.by_class: dict[int, list] = {}
+        self.all_real = [(image, box) for image, box, _ in real]
         for image, box, idx in real:
             self.by_class.setdefault(idx, []).append((image, box))
         self.synth = synth
         self.n_items = n_items
         self.imgsz = imgsz
         self.p_real = p_real
+        self.p_small = p_small
+        self.p_transplant = p_transplant
         self.n_classes = len(synth.keys)
 
     def __len__(self) -> int:
@@ -55,27 +75,45 @@ class TrainCrops(Dataset):
         pool = self.by_class.get(idx, [])
         # Rare real classes (one R-301 90 box) would be shown hundreds of times; cap their share.
         p_real = self.p_real * min(1.0, len(pool) / 20)
-        if pool and rng.random() < p_real:
+        u = rng.random()
+        image = None
+        real = False
+        if self.all_real and u < self.p_transplant:
+            # A real sign of any number with this class's catalogue number painted in.
+            image, box = self.all_real[int(rng.integers(len(self.all_real)))]
+            image = transplant_number(image, box, stroke_weight(self.synth.renders[idx], rng), rng)
+            real = image is not None
+        elif pool and u < self.p_transplant + p_real:
             image, box = pool[int(rng.integers(len(pool)))]
-            crop = jitter_crop(image, box, rng, train=True)
-            if rng.random() < 0.5:
-                crop = degrade(crop, rng)
-        else:
+            real = True
+        if image is None:
             image, box = self.synth.sample(idx, rng)
-            crop = degrade(jitter_crop(image, box, rng, train=True), rng)
+        small = rng.random() < self.p_small
+        if small:
+            image, box = shrink(image, box, random_sign_px(rng))
+        crop = jitter_crop(image, box, rng, train=True)
+        if small or not real or rng.random() < 0.5:
+            crop = degrade(crop, rng)
         return to_tensor(crop, self.imgsz), idx
 
 
+# Validation also shrinks every real crop to these sign heights: far signs are where
+# the reader fails, and native-size crops alone would not show it.
+EVAL_SIGN_PX = (None, 10, 13, 16, 20)
+
+
 class EvalCrops(Dataset):
-    def __init__(self, real, imgsz: int) -> None:
-        self.items = real
+    def __init__(self, real, imgsz: int, sign_px: tuple = EVAL_SIGN_PX) -> None:
+        self.items = [(image, box, idx, px) for image, box, idx in real for px in sign_px]
         self.imgsz = imgsz
 
     def __len__(self) -> int:
         return len(self.items)
 
     def __getitem__(self, i: int):
-        image, box, idx = self.items[i]
+        image, box, idx, px = self.items[i]
+        if px is not None:
+            image, box = shrink(image, box, px)
         return to_tensor(jitter_crop(image, box, np.random.default_rng(0), train=False), self.imgsz), idx
 
 
@@ -94,7 +132,15 @@ def train_speed_reader(exp_path: Path) -> Path:
     real_val = load_real_crops("val", keys)
     imgsz = int(cfg["imgsz"])
     synth = SyntheticSpeedSigns(keys)
-    train_ds = TrainCrops(real_train, synth, int(cfg["items_per_epoch"]), imgsz, float(cfg["p_real"]))
+    train_ds = TrainCrops(
+        real_train,
+        synth,
+        int(cfg["items_per_epoch"]),
+        imgsz,
+        float(cfg["p_real"]),
+        float(cfg.get("p_small", 0.6)),
+        float(cfg.get("p_transplant", 0.0)),
+    )
     val_ds = EvalCrops(real_val, imgsz)
     workers = int(cfg.get("workers", 4))
     train_loader = DataLoader(train_ds, batch_size=int(cfg["batch"]), shuffle=False, num_workers=workers,

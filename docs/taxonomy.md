@@ -1,6 +1,6 @@
 # Taxonomía DGT 2025 (v1)
 
-Lista operativa de las 40 clases. Fuente normativa: Real Decreto 465/2025, Catálogo oficial de señales de la circulación. Los pictogramas de train proceden de GTSDB/GTSRB (Vienna Convention) mapeados a estos códigos.
+Lista operativa de las 41 clases. Fuente normativa: Real Decreto 465/2025, Catálogo oficial de señales de la circulación. Los pictogramas de train proceden de GTSDB/GTSRB (Vienna Convention) mapeados a estos códigos.
 
 | id | clave | código | nombre en español | familia | id GTSDB |
 |---:|---|---|---|---|---:|
@@ -44,12 +44,15 @@ Lista operativa de las 40 clases. Fuente normativa: Real Decreto 465/2025, Catá
 | 37 | R-301_40 | R-301 | Velocidad máxima 40 | prohibitory | — |
 | 38 | S-13 | S-13 | Paso para peatones | indication | — |
 | 39 | R-303 | R-303 | Giro a la izquierda prohibido | prohibitory | — |
+| 40 | P-4 | P-4 | Intersección con circulación giratoria | warning | — |
 
 R-301 90 (id 36) no existe en GTSDB/GTSRB; se añadió después de v1 porque es habitual en vía española y el detector lo leía como 80. Solo hay ejemplos sintéticos y de dashcam. Va al final de la lista para que los ids 0–35 de los pesos v1 sigan siendo válidos.
 
 R-301 40 (id 37) se añadió el 2026-11-19: es la señal más repetida en las fotos españolas de la UAH (37) y DFG trae 179. GTSDB no la tiene. Antes se borraba de DFG como «parecida a una nuestra».
 
 S-13 (id 38) y R-303 (id 39) se añadieron el mismo día tras revisar el test UAH, donde son de las señales fuera de taxonomía más vistas. DFG las trae como III-6 (297) y II-26 (61); en GTSDB train/val se etiquetaron a mano los pasos de peatones alemanes (señal 350, idéntica). El test oficial de GTSDB no se toca.
+
+P-4 (id 40) se añadió el 2026-12-10: en el vídeo de la demo el detector llamaba «P-18 Obras» a una señal de glorieta porque nunca la había visto (DFG I-30 se borraba como «parecida a una nuestra»). Datos: DFG I-30 (30 train, 12 val), 11 glorietas que estaban borradas en UAH (5 train, 6 test) y sintéticos del SVG español. Los ids 0–39 no cambian.
 
 ### Códigos corregidos (2026-11-18)
 

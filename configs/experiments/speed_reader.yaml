@@ -5,7 +5,12 @@ task: speed_reader
 imgsz: 96
 epochs: 30
 items_per_epoch: 6000
-p_real: 0.5
+p_real: 0.4
+# Share of items that are a real sign with this class's catalogue number painted in its disc:
+# the real 80s are German, so without it Spanish-looking real digits only ever meant 60/40/50/70.
+p_transplant: 0.3
+# Share of items shrunk so the sign is 7-48 px tall (log-uniform), as far signs are at inference.
+p_small: 0.6
 batch: 128
 lr: 0.002
 weight_decay: 0.0001

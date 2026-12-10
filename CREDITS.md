@@ -19,6 +19,7 @@ SVG originales de Wikimedia Commons, descargados por `roadsignai.data.sign_svg.d
 | R-301_40 | `R-301_40.svg` | [Spain_traffic_signal_r301-40.svg](https://commons.wikimedia.org/wiki/File:Spain_traffic_signal_r301-40.svg) | Public domain | Majafego |
 | S-13 | `S-13.svg` | [Spain_traffic_signal_s13.svg](https://commons.wikimedia.org/wiki/File:Spain_traffic_signal_s13.svg) | Public domain | Wikimedia Commons |
 | R-303 | `R-303.svg` | [Spain_traffic_signal_r303.svg](https://commons.wikimedia.org/wiki/File:Spain_traffic_signal_r303.svg) | Public domain | Wikimedia Commons |
+| P-4 | `P-4.svg` | [Spain_traffic_signal_p4.svg](https://commons.wikimedia.org/wiki/File:Spain_traffic_signal_p4.svg) | Public domain | Wikimedia Commons |
 | R-301_90 | `R-301_90.svg` | [Spain_traffic_signal_r301-90.svg](https://commons.wikimedia.org/wiki/File:Spain_traffic_signal_r301-90.svg) | Public domain | Majafego |
 | R-501_80 | `R-501_80.svg` | [Spain_traffic_signal_R-501_(80).svg](https://commons.wikimedia.org/wiki/File:Spain_traffic_signal_R-501_(80).svg) | Public domain | Ministerio de Transportes, Movilidad y Agenda Urbana |
 | R-301_100 | `R-301_100.svg` | [Spain_traffic_signal_r301-100.svg](https://commons.wikimedia.org/wiki/File:Spain_traffic_signal_r301-100.svg) | Public domain | Majafego |
