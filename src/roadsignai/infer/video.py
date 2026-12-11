@@ -6,7 +6,7 @@ from pathlib import Path
 import cv2
 
 from roadsignai import REPO_ROOT
-from roadsignai.infer.overlay import OverlayDet, draw_detections
+from roadsignai.infer.overlay import LabelLayout, OverlayDet, draw_detections
 from roadsignai.infer.tracking import TrackSmoother
 from roadsignai.infer.two_stage import TwoStageClassifier, crop_with_pad
 from roadsignai.taxonomy import load_taxonomy
@@ -61,6 +61,7 @@ def infer_video(
     if min_visibility_ratio is not None:
         smoother_kwargs["min_visibility_ratio"] = min_visibility_ratio
     smoother = TrackSmoother(**smoother_kwargs)
+    label_layout = LabelLayout()
     tracker_cfg = str(tracker or DEFAULT_TRACKER)
     width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
@@ -119,7 +120,7 @@ def infer_video(
         latency = time.perf_counter() - t0
         t_hist.append(latency)
         fps = 1.0 / (sum(t_hist[-30:]) / min(len(t_hist), 30))
-        vis = draw_detections(frame, dets, taxonomy=taxonomy, fps=fps)
+        vis = draw_detections(frame, dets, taxonomy=taxonomy, fps=fps, layout=label_layout)
         writer.write(vis)
         n += 1
         if max_frames is not None and n >= max_frames:
