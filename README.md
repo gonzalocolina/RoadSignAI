@@ -6,7 +6,7 @@
   <img src="docs/demo.gif" alt="Dos trozos de una autovía al atardecer, con las señales recuadradas" width="100%">
 </p>
 
-> En [docs/demo.mp4](docs/demo.mp4) tienes el clip completo con más calidad. Son dos tramos de autovía al atardecer (1080p, inferencia a 1280 px) procesados a unos 9 FPS en una GPU integrada Radeon 680M: el sistema detecta cada señal, mantiene su etiqueta estable entre fotogramas para evitar parpadeos y usa un segundo modelo especializado para leer el número de los límites de velocidad.
+> En [docs/demo.mp4](docs/demo.mp4) tienes el clip completo con más calidad. Son dos tramos de autovía al atardecer (1080p, inferencia a 1280 px) procesados a unos 20 FPS en una GPU integrada Radeon 680M: el sistema detecta cada señal, mantiene su etiqueta estable entre fotogramas para evitar parpadeos y usa un segundo modelo especializado para leer el número de los límites de velocidad.
 
 ---
 

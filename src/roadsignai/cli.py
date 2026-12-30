@@ -66,8 +66,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Block cross-validation on GTSDB 0-599: 'all' or e.g. '0,5'. Writes <exp>_cv.json",
     )
 
-    tune = sub.add_parser("tune-gpu", help="One MIOpen NORMAL-find epoch so later ROCm runs train faster")
-    tune.add_argument("--exp", required=True, help="Experiment yaml name or path")
+    tune = sub.add_parser("tune-gpu", help="One MIOpen NORMAL-find pass so later ROCm runs are faster")
+    tune.add_argument("--exp", default=None, help="Experiment yaml name or path (training tuning)")
+    tune.add_argument("--weights", default=None, help="Detector weights for inference MIOpen tuning")
+    tune.add_argument("--imgsz", type=int, default=1280, help="Inference width to tune (with --weights)")
+    tune.add_argument("--fp16", action=argparse.BooleanOptionalAction, default=True)
 
     ev = sub.add_parser("eval", help="Evaluate a detector checkpoint")
     ev.add_argument("--weights", required=True)
@@ -97,7 +100,19 @@ def build_parser() -> argparse.ArgumentParser:
         default=0.20,
         help="Detector confidence. Flickers are dropped by the temporal gate, not by this floor",
     )
-    inf.add_argument("--tracker", default=None, help="Tracker yaml; default is BoT-SORT with ReID")
+    inf.add_argument("--tracker", default=None, help="Tracker yaml; default is fast BoT-SORT (no GMC/ReID)")
+    inf.add_argument(
+        "--fp16",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Use FP16 on GPU (default: auto-enabled on ROCm and NVIDIA Ampere+)",
+    )
+    inf.add_argument(
+        "--detect-stride",
+        type=int,
+        default=1,
+        help="Run detector every N frames and propagate tracks in between (default: 1 = every frame)",
+    )
     inf.add_argument("--min-hits", type=int, default=None, help="If set, confirm after this many hits")
     inf.add_argument("--max-age", type=int, default=None, help="Frames to hold a track after a miss")
     inf.add_argument("--min-track-seconds", type=float, default=None, help="Time before a track is shown")
@@ -258,9 +273,16 @@ def main(argv: list[str] | None = None) -> int:
             print(train_detect(exp))
         return 0
     if args.cmd == "tune-gpu":
-        from roadsignai.rocm import tune_miopen
+        if args.weights:
+            from roadsignai.rocm import tune_miopen_infer
 
-        print(tune_miopen(_exp_path(args.exp)))
+            print(tune_miopen_infer(Path(args.weights), imgsz=args.imgsz, fp16=args.fp16))
+        elif args.exp:
+            from roadsignai.rocm import tune_miopen
+
+            print(tune_miopen(_exp_path(args.exp)))
+        else:
+            raise SystemExit("tune-gpu requires either --exp <experiment> or --weights <checkpoint>")
         return 0
     if args.cmd == "eval":
         data = Path(args.data) if args.data else None
@@ -299,11 +321,13 @@ def main(argv: list[str] | None = None) -> int:
             tracker=args.tracker,
             classifier_weights=Path(args.classifier) if args.classifier else None,
             max_frames=args.max_frames,
+            fp16=args.fp16,
             min_hits=args.min_hits,
             max_age=args.max_age,
             min_track_seconds=args.min_track_seconds,
             min_visibility_ratio=args.min_visibility,
             speed_reader=Path(args.speed_reader) if args.speed_reader else None,
+            detect_stride=args.detect_stride,
         )
         return 0
     if args.cmd == "infer-image":

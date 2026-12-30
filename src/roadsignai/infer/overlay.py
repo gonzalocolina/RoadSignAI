@@ -282,11 +282,12 @@ def draw_detections(
     taxonomy: Taxonomy | None = None,
     fps: float | None = None,
     layout: LabelLayout | None = None,
+    in_place: bool = False,
 ) -> np.ndarray:
     taxonomy = taxonomy or load_taxonomy()
     if layout is not None:
         layout.begin_frame()
-    out = frame.copy()
+    out = frame if in_place else frame.copy()
     h, w = out.shape[:2]
     scale = max(h, w) / 1080.0
     thickness = max(2, int(2 * scale))
